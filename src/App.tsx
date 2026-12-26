@@ -72,7 +72,7 @@ import { DebouncedSearchInput } from './components/DebouncedSearchInput';
 import type { ReceiptData } from './components/PrintableReceiptModal';
 const PrintableReceiptModal = lazy(() => import('./components/PrintableReceiptModal').then((m) => ({ default: m.PrintableReceiptModal })));
 import { useVoiceSearch } from './hooks/useVoiceSearch';
-import { pushBackEntry, closeBackEntry, setRouteBackHandler } from './utils/backNavigation';
+import { pushBackEntry, closeBackEntry, setRouteBackHandler, goBack } from './utils/backNavigation';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
 
 const STORAGE_CART = 'mmb_web_cart_v1';
@@ -1802,7 +1802,7 @@ export default function App() {
           // consume its real history entry. The popstate callback below then
           // restores the still-mounted source page without rewriting its state.
           if (currentIsProductRoute && window.history.state?.mmbProduct) {
-            window.history.back();
+            goBack();
             return;
           }
           // A directly opened product URL has no in-app return entry.
