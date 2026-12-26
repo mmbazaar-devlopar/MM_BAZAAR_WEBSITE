@@ -268,6 +268,7 @@ export default function App() {
     wishlistOpen,
     accountOpen,
   };
+  const activeBackLayerRef = useRef<string | null>(null);
 
   const notify = useCallback((text: string, tone: 'info' | 'success' | 'error' = 'info') => {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -577,7 +578,6 @@ export default function App() {
     cartOpen && activePage !== 'cart' ? 'cart' :
     wishlistOpen && activePage !== 'wishlist' ? 'wishlist' :
     accountOpen && activePage !== 'profile' ? 'account' : null;
-  const activeBackLayerRef = useRef<string | null>(activeBackLayer);
   activeBackLayerRef.current = activeBackLayer;
 
   useEffect(() => {
