@@ -198,8 +198,8 @@ export function Header({
               <span className="mmb-premium-wordmark font-display text-[1.05rem] sm:text-[1.55rem] lg:text-[1.65rem] xl:text-[1.85rem] font-black leading-none tracking-[0.07em] whitespace-nowrap text-[#44372F] dark:text-[#FFFEFC] drop-shadow-[0_1px_0_rgba(197,164,109,0.25)] group-hover:text-[#725746] dark:group-hover:text-[#F3EBDD] transition-colors">
                 {storeName || 'MM BAZAAR'}
               </span>
-              <span className="hidden sm:inline-flex items-center mt-1 text-[9px] lg:text-[10px] font-bold tracking-[0.06em] text-[#817970] dark:text-[#E6DCCB] whitespace-nowrap">
-                {tagline || 'আপনার বিশ্বস্ত অনলাইন শপ'}
+              <span className="hidden sm:inline-flex items-center mt-1 text-[8px] sm:text-[9px] font-semibold tracking-normal text-[#817970] dark:text-[#E6DCCB] whitespace-nowrap">
+                আপনার বিশ্বস্ত অনলাইন শপ
               </span>
             </span>
           </button>
