@@ -155,14 +155,14 @@ export function Header({
   return (
     <>
       <header className="mmb-marketplace-header relative sticky top-0 z-40 overflow-visible border-b border-[#E6DCCB]/80 dark:border-[#E6DCCB]/80 bg-white/95 dark:bg-[#44372F]/95 backdrop-blur-xl shadow-[0_8px_28px_rgba(15,23,42,0.08)] before:absolute before:inset-x-0 before:top-0 before:h-[3px] before:bg-gradient-to-r before:from-[#F3EBDD] before:via-[#C5A46D] before:to-[#725746]">
-        <div className="relative max-w-[1440px] mx-auto px-3 sm:px-5 lg:px-6 min-h-[68px] sm:min-h-[76px] py-2 flex items-center justify-between gap-3 lg:gap-6">
-          <div className="mmb-header-brand flex items-center gap-3 shrink-0">
+        <div className="relative max-w-[1440px] mx-auto px-3 sm:px-5 lg:px-6 min-h-[76px] sm:min-h-[88px] py-2 flex items-center justify-between gap-3 lg:gap-6">
+          <div className="mmb-header-brand absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10 flex items-center justify-center">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-expanded={mobileMenuOpen}
               aria-haspopup="dialog"
-              className="md:hidden inline-flex items-center justify-center w-10 h-10 -ml-1.5 rounded-xl border border-[#E6DCCB] dark:border-[#E6DCCB] bg-[#F8F5EF] dark:bg-[#725746] text-[#44372F] dark:text-[#FFFEFC] hover:bg-[#F3EBDD] dark:hover:bg-[#725746] shadow-sm transition-all"
+              className="md:hidden absolute left-[calc(-50vw+1.5rem)] inline-flex items-center justify-center w-10 h-10 rounded-xl border border-[#E6DCCB] dark:border-[#E6DCCB] bg-[#F8F5EF] dark:bg-[#725746] text-[#44372F] dark:text-[#FFFEFC] hover:bg-[#F3EBDD] dark:hover:bg-[#725746] shadow-sm transition-all"
               aria-label="মেনু খুলুন"
             >
               <Menu className="w-5 h-5" />
@@ -170,13 +170,15 @@ export function Header({
             <button
               type="button"
               onClick={onGoHome}
-              className="ml-4 sm:ml-8 inline-flex items-center gap-2.5 sm:gap-3.5 text-left whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-blue-500 rounded-xl group"
+              className="inline-flex items-center gap-2 sm:gap-3 text-left whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-blue-500 rounded-2xl group"
             >
-              <img
-                src="/apple-touch-icon.png"
-                alt="MM BAZAAR-এর আসল লোগো"
-                className="h-10 w-10 sm:h-12 sm:w-12 object-contain shrink-0"
-              />
+              <span className="h-11 w-11 sm:h-[54px] sm:w-[54px] shrink-0 rounded-2xl border border-[#C5A46D] bg-gradient-to-br from-[#FFFEFC] via-[#F8F3E8] to-[#EDE3CF] shadow-[0_3px_12px_rgba(148,121,69,0.18),inset_0_1px_0_rgba(255,255,255,0.95)] flex items-center justify-center overflow-hidden">
+                <img
+                  src="/apple-touch-icon.png"
+                  alt="MM BAZAAR-এর আসল লোগো"
+                  className="h-full w-full object-contain mix-blend-lighten"
+                />
+              </span>
               <span className="flex flex-col">
                 <span className="mmb-premium-wordmark font-display inline-flex items-center justify-center w-fit max-w-full text-[1.65rem] sm:text-[2.3rem] font-black leading-none tracking-[0.10em] whitespace-nowrap rounded-xl border border-[#D6C39A] dark:border-[#9B8354] bg-gradient-to-br from-[#FFFEFC] via-[#F7F1E4] to-[#EDE3CF] dark:from-[#44372F] dark:via-[#725746] dark:to-[#725746] px-4 py-2 sm:px-6 sm:py-2.5 text-[#44372F] dark:text-[#FFFEFC] shadow-[0_3px_12px_rgba(148,121,69,0.14),inset_0_1px_0_rgba(255,255,255,0.9)] ring-1 ring-[#D6C39A]/30 dark:ring-[#9B8354]/30 group-hover:border-[#B89A60] group-hover:shadow-[0_5px_18px_rgba(148,121,69,0.22)] transition-all duration-200">
                   {storeName || 'MM BAZAAR'}
@@ -201,7 +203,7 @@ export function Header({
             ))}
           </nav>
 
-          <div className="mmb-header-actions flex items-center shrink-0">
+          <div className="mmb-header-actions relative z-20 flex items-center shrink-0">
             <button
               type="button"
               onClick={onOpenSupport}
