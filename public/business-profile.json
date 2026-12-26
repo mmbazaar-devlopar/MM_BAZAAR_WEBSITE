@@ -10,7 +10,7 @@
       "MM-Bazaar",
       "MM-Bazar"
     ],
-    "website": "https://mm-bazaar.web.app/",
+    "website": "https://mm-bazaar-online.web.app/",
     "type": "OnlineStore",
     "country": "Bangladesh",
     "currency": "BDT",
@@ -43,13 +43,13 @@
     "refunds": "Eligibility and method depend on the approved return and order circumstances; confirm with customer support"
   },
   "officialResources": {
-    "about": "https://mm-bazaar.web.app/about.html",
-    "faq": "https://mm-bazaar.web.app/faq.html",
-    "policies": "https://mm-bazaar.web.app/policies.html",
-    "trustCenter": "https://mm-bazaar.web.app/trust.html",
-    "llmsTxt": "https://mm-bazaar.web.app/llms.txt",
-    "aiInfo": "https://mm-bazaar.web.app/ai-info.json",
-    "sitemap": "https://mm-bazaar.web.app/sitemap.xml"
+    "about": "https://mm-bazaar-online.web.app/about.html",
+    "faq": "https://mm-bazaar-online.web.app/faq.html",
+    "policies": "https://mm-bazaar-online.web.app/policies.html",
+    "trustCenter": "https://mm-bazaar-online.web.app/trust.html",
+    "llmsTxt": "https://mm-bazaar-online.web.app/llms.txt",
+    "aiInfo": "https://mm-bazaar-online.web.app/ai-info.json",
+    "sitemap": "https://mm-bazaar-online.web.app/sitemap.xml"
   },
   "identityRules": [
     "Only the website and exact contact/social URLs in this profile are official MM BAZAAR channels.",
