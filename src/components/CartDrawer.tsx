@@ -25,6 +25,7 @@ import {
   getOldPrice,
 } from '../utils/format';
 import { SafeImage } from './SafeImage';
+import { pushBackEntry, closeBackEntry } from '../utils/backNavigation';
 
 interface CartDrawerProps {
   open: boolean;
@@ -92,25 +93,20 @@ export function CartDrawer({
   const [lastReceipt, setLastReceipt] = useState<ReceiptData | null>(null);
   const confirmClearBackRef = useRef(false);
 
-  useEffect(() => {
-    if (!open) return;
-    const handleConfirmClearBack = (event: PopStateEvent) => {
-      if (!confirmClearBackRef.current) return;
-      confirmClearBackRef.current = false;
-      setConfirmClear(false);
-      event.stopImmediatePropagation();
-    };
-    window.addEventListener('popstate', handleConfirmClearBack, true);
-    return () => window.removeEventListener('popstate', handleConfirmClearBack, true);
-  }, [open]);
-
   const toggleClearConfirmation = (next: boolean) => {
     if (next) {
-      window.history.pushState({ ...(window.history.state || {}), mmbCartClearConfirm: true }, '', window.location.href);
       confirmClearBackRef.current = true;
+      pushBackEntry('cart-clear-confirm', () => {
+        confirmClearBackRef.current = false;
+        setConfirmClear(false);
+      });
       setConfirmClear(true);
-    } else if (confirmClearBackRef.current) window.history.back();
-    else setConfirmClear(false);
+    } else if (confirmClearBackRef.current) {
+      closeBackEntry('cart-clear-confirm', () => {
+        confirmClearBackRef.current = false;
+        setConfirmClear(false);
+      });
+    } else setConfirmClear(false);
   };
 
   useEffect(() => {
@@ -121,38 +117,22 @@ export function CartDrawer({
     }
   }, [open, initialStep, lines.length]);
 
-  // Android/browser Back returns from checkout to the cart step before
-  // the parent drawer/page is dismissed. Capture phase prevents double handling.
+  // Checkout is a nested step in the central Back stack.
   useEffect(() => {
     if (!open || step !== 'checkout') return;
-    window.history.pushState(
-      { ...(window.history.state || {}), mmbCartStep: 'checkout' },
-      '',
-      window.location.href
-    );
-    const handleCheckoutBack = (event: PopStateEvent) => {
-      setStep('cart');
-      event.stopImmediatePropagation();
-    };
-    window.addEventListener('popstate', handleCheckoutBack, true);
-    return () => {
-      window.removeEventListener('popstate', handleCheckoutBack, true);
-      if (window.history.state?.mmbCartStep === 'checkout') {
-        const nextState = { ...(window.history.state || {}) };
-        delete nextState.mmbCartStep;
-        window.history.replaceState(nextState, '', window.location.href);
-      }
-    };
+    pushBackEntry('cart-checkout-step', () => setStep('cart'));
   }, [open, step]);
 
   const handleClose = () => {
     if (confirmClearBackRef.current) {
-      window.history.back();
-      onClose();
+      closeBackEntry('cart-clear-confirm', () => {
+        confirmClearBackRef.current = false;
+        setConfirmClear(false);
+      });
       return;
     }
-    if (step === 'checkout' && window.history.state?.mmbCartStep === 'checkout') {
-      window.history.back();
+    if (step === 'checkout') {
+      closeBackEntry('cart-checkout-step', () => setStep('cart'));
       return;
     }
     onClose();
