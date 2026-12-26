@@ -172,6 +172,11 @@ export function Header({
               onClick={onGoHome}
               className="ml-4 sm:ml-8 inline-flex items-center gap-2.5 sm:gap-3.5 text-left whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-blue-500 rounded-xl group"
             >
+              <img
+                src="/apple-touch-icon.png"
+                alt="MM BAZAAR-এর আসল লোগো"
+                className="h-10 w-10 sm:h-12 sm:w-12 object-contain shrink-0"
+              />
               <span className="flex flex-col">
                 <span className="mmb-premium-wordmark font-display inline-flex items-center justify-center w-fit max-w-full text-[1.65rem] sm:text-[2.3rem] font-black leading-none tracking-[0.10em] whitespace-nowrap rounded-xl border border-[#D6C39A] dark:border-[#9B8354] bg-gradient-to-br from-[#FFFEFC] via-[#F7F1E4] to-[#EDE3CF] dark:from-[#44372F] dark:via-[#725746] dark:to-[#725746] px-4 py-2 sm:px-6 sm:py-2.5 text-[#44372F] dark:text-[#FFFEFC] shadow-[0_3px_12px_rgba(148,121,69,0.14),inset_0_1px_0_rgba(255,255,255,0.9)] ring-1 ring-[#D6C39A]/30 dark:ring-[#9B8354]/30 group-hover:border-[#B89A60] group-hover:shadow-[0_5px_18px_rgba(148,121,69,0.22)] transition-all duration-200">
                   {storeName || 'MM BAZAAR'}
