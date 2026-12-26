@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const SITE = 'https://mm-bazaar.web.app';
+const SITE = 'https://mm-bazaar-online.web.app';
 const SUPABASE_URL = 'https://xayxwilczioscmldqxxj.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_piXc0n81QxyGhd-N2VPpvg_47MLQX41';
 const OUT = path.resolve('dist');
