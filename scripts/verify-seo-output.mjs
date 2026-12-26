@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const OUT = path.resolve('dist');
-const SITE = 'https://mm-bazaar.web.app';
+const SITE = 'https://mm-bazaar-online.web.app';
 
 function assert(condition, message) {
   if (!condition) throw new Error(message);
@@ -73,5 +73,11 @@ assert(llms.includes('business-profile.json'), 'llms.txt is missing canonical bu
 
 const homepage = read('index.html');
 assert(homepage.includes('application/ld+json'), 'Homepage is missing structured data');
+assert(homepage.includes('rel="canonical" href="' + SITE + '/"'), 'Homepage canonical URL does not match the official website');
+assert(homepage.includes('property="og:url" content="' + SITE + '/"'), 'Homepage Open Graph URL does not match the official website');
+for (const resource of ['index.html', 'robots.txt', 'sitemap.xml', 'llms.txt', 'business-profile.json', 'ai-info.json']) {
+  assert(!read(resource).includes('mm-bazaar.web.app'), 'SEO resource still references the retired website domain: ' + resource);
+}
+assert(profile.entity.website === SITE + '/', 'Business profile website does not match the official website');
 
 console.log('SEO output verification passed: ' + productUrls.size + ' product pages, ' + sitemapUrls.length + ' sitemap URLs, ' + aiInfo.activeCategories.length + ' categories.');
