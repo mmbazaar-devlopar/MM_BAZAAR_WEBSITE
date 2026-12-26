@@ -1591,7 +1591,7 @@ export default function App() {
                 </div>
               ) : categories.length > 0 ? (
                 <div className="mmb-home-category-showcase space-y-5 sm:space-y-7">
-                  {homeCategorySections.filter(({ category }) => category.is_active !== false).map(({ category, products: categoryProducts }, categoryIndex) => { 
+                  {homeCategorySections.filter(({ category, products: categoryProducts }) => category.is_active !== false && categoryProducts.length > 0).map(({ category, products: categoryProducts }, categoryIndex) => { 
                     return (
                       <section key={category.id} className="rounded-xl sm:rounded-2xl overflow-hidden border border-[#E8E4D9] bg-[#FBFAF6]">
                         <div className="flex items-center justify-between gap-3 px-3 sm:px-5 py-3 sm:py-4">
