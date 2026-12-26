@@ -93,41 +93,34 @@ export function AccountModal({
   const [activePolicy, setActivePolicy] = useState<{ title: string; body: string } | null>(null);
   const accountBackStateRef = useRef({ policy: false, edit: false });
 
-  useEffect(() => {
-    if (!open) return;
-    const handleAccountBack = (event: PopStateEvent) => {
-      if (window.history.state?.mmbAccountPolicy || accountBackStateRef.current.policy) {
-        accountBackStateRef.current.policy = false;
-        setActivePolicy(null);
-        event.stopImmediatePropagation();
-        return;
-      }
-      if (window.history.state?.mmbAccountEdit || accountBackStateRef.current.edit) {
-        accountBackStateRef.current.edit = false;
-        setProfileTab('overview');
-        event.stopImmediatePropagation();
-      }
-    };
-    window.addEventListener('popstate', handleAccountBack, true);
-    return () => window.removeEventListener('popstate', handleAccountBack, true);
-  }, [open]);
-
   const openAccountPolicy = (policy: { title: string; body: string }) => {
-    window.history.pushState({ ...(window.history.state || {}), mmbAccountPolicy: true }, '', window.location.href);
     accountBackStateRef.current.policy = true;
+    pushBackEntry('account-policy', () => {
+      accountBackStateRef.current.policy = false;
+      setActivePolicy(null);
+    });
     setActivePolicy(policy);
   };
   const closeAccountPolicy = () => {
-    if (accountBackStateRef.current.policy) window.history.back();
-    else setActivePolicy(null);
+    closeBackEntry('account-policy', () => {
+      accountBackStateRef.current.policy = false;
+      setActivePolicy(null);
+    });
   };
   const toggleProfileEdit = () => {
     if (profileTab === 'overview') {
-      window.history.pushState({ ...(window.history.state || {}), mmbAccountEdit: true }, '', window.location.href);
       accountBackStateRef.current.edit = true;
+      pushBackEntry('account-profile-edit', () => {
+        accountBackStateRef.current.edit = false;
+        setProfileTab('overview');
+      });
       setProfileTab('edit');
-    } else if (accountBackStateRef.current.edit) window.history.back();
-    else setProfileTab('overview');
+    } else if (accountBackStateRef.current.edit) {
+      closeBackEntry('account-profile-edit', () => {
+        accountBackStateRef.current.edit = false;
+        setProfileTab('overview');
+      });
+    } else setProfileTab('overview');
   };
 
   useEffect(() => {
