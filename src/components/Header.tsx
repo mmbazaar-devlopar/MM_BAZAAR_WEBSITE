@@ -20,6 +20,7 @@ import {
 import type { Category } from '../types/store';
 import { localizeCategoryName } from '../utils/format';
 import { PWAInstallButton } from './PWAInstallButton';
+import { pushBackEntry, closeBackEntry } from '../utils/backNavigation';
 
 interface HeaderProps {
   storeName: string;
@@ -75,11 +76,7 @@ export function Header({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const closeMobileMenu = () => {
-    if (window.history.state?.mmbMobileMenu) {
-      window.history.back();
-    } else {
-      setMobileMenuOpen(false);
-    }
+    closeBackEntry('mobile-menu', () => setMobileMenuOpen(false));
   };
 
   useEffect(() => {
@@ -87,22 +84,15 @@ export function Header({
 
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    window.history.pushState(
-      { ...(window.history.state || {}), mmbMobileMenu: true },
-      '',
-      window.location.href
-    );
+    pushBackEntry('mobile-menu', () => setMobileMenuOpen(false));
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') closeMobileMenu();
     };
-    const handleBack = () => setMobileMenuOpen(false);
     window.addEventListener('keydown', handleKeyDown);
-    window.addEventListener('popstate', handleBack, true);
     return () => {
       document.body.style.overflow = previousOverflow;
       window.removeEventListener('keydown', handleKeyDown);
-      window.removeEventListener('popstate', handleBack, true);
     };
   }, [mobileMenuOpen]);
 
