@@ -10,6 +10,7 @@ let listening = false;
 let patched = false;
 let internalHistoryWrite = false;
 let lastPushedState: Record<string, unknown> | null = null;
+let routeBackHandler: ((event: PopStateEvent) => void) | null = null;
 
 function installHistoryTracking() {
   if (patched || typeof window === 'undefined') return;
@@ -46,7 +47,10 @@ function handlePopState(event: PopStateEvent) {
   const poppedState = lastPushedState;
   lastPushedState = event.state as Record<string, unknown> | null;
   const id = poppedState?.__mmbBackEntry;
-  if (typeof id !== 'string') return;
+  if (typeof id !== 'string') {
+    routeBackHandler?.(event);
+    return;
+  }
 
   const index = entries.map((entry) => entry.id).lastIndexOf(id);
   if (index < 0) return;
@@ -98,4 +102,10 @@ export function closeBackEntry(id: string, fallback?: BackHandler): void {
 export function removeBackEntry(id: string): void {
   const index = entries.map((entry) => entry.id).lastIndexOf(id);
   if (index >= 0) entries.splice(index, 1);
+}
+
+/** Register the app's route-level fallback with the same central popstate owner. */
+export function setRouteBackHandler(handler: ((event: PopStateEvent) => void) | null): void {
+  routeBackHandler = handler;
+  if (typeof window !== 'undefined') ensureListener();
 }
