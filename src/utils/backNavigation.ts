@@ -7,36 +7,77 @@ type BackEntry = {
 
 const entries: BackEntry[] = [];
 let listening = false;
+let patched = false;
+let internalHistoryWrite = false;
+let lastPushedState: Record<string, unknown> | null = null;
+
+function installHistoryTracking() {
+  if (patched || typeof window === 'undefined') return;
+  patched = true;
+  const nativePushState = window.history.pushState.bind(window.history);
+  const nativeReplaceState = window.history.replaceState.bind(window.history);
+
+  window.history.pushState = ((state: unknown, unused: string, url?: string | URL | null) => {
+    let nextState = state;
+    if (!internalHistoryWrite && state && typeof state === 'object') {
+      const clean = { ...(state as Record<string, unknown>) };
+      delete clean.__mmbBackEntry;
+      nextState = clean;
+    }
+    nativePushState(nextState, unused, url);
+    lastPushedState = nextState as Record<string, unknown> | null;
+  }) as History['pushState'];
+
+  window.history.replaceState = ((state: unknown, unused: string, url?: string | URL | null) => {
+    let nextState = state;
+    if (!internalHistoryWrite && state && typeof state === 'object') {
+      const clean = { ...(state as Record<string, unknown>) };
+      delete clean.__mmbBackEntry;
+      nextState = clean;
+    }
+    nativeReplaceState(nextState, unused, url);
+    lastPushedState = nextState as Record<string, unknown> | null;
+  }) as History['replaceState'];
+
+  lastPushedState = window.history.state as Record<string, unknown> | null;
+}
 
 function handlePopState(event: PopStateEvent) {
-  const entry = entries.pop();
-  if (!entry) return;
+  const poppedState = lastPushedState;
+  lastPushedState = event.state as Record<string, unknown> | null;
+  const id = poppedState?.__mmbBackEntry;
+  if (typeof id !== 'string') return;
+
+  const index = entries.map((entry) => entry.id).lastIndexOf(id);
+  if (index < 0) return;
+  const [entry] = entries.splice(index, 1);
   entry.handler();
   event.stopImmediatePropagation();
 }
 
 function ensureListener() {
   if (listening || typeof window === 'undefined') return;
+  installHistoryTracking();
   window.addEventListener('popstate', handlePopState, true);
   listening = true;
 }
 
-/**
- * The single browser/device Back stack used by transient UI layers.
- * Each pushed entry has one owner and one close callback. The owning UI
- * must unregister on unmount; browser Back consumes exactly one top entry.
- */
+/** Central owner for transient UI history entries. */
 export function pushBackEntry(id: string, handler: BackHandler): void {
   if (typeof window === 'undefined') return;
   ensureListener();
-  const existing = entries.findIndex((entry) => entry.id === id);
-  if (existing >= 0) return;
+  if (entries.some((entry) => entry.id === id)) return;
   entries.push({ id, handler });
-  window.history.pushState(
-    { ...(window.history.state || {}), __mmbBackEntry: id },
-    '',
-    window.location.href
-  );
+  internalHistoryWrite = true;
+  try {
+    window.history.pushState(
+      { ...(window.history.state || {}), __mmbBackEntry: id },
+      '',
+      window.location.href
+    );
+  } finally {
+    internalHistoryWrite = false;
+  }
 }
 
 export function closeBackEntry(id: string, fallback?: BackHandler): void {
@@ -45,20 +86,16 @@ export function closeBackEntry(id: string, fallback?: BackHandler): void {
     return;
   }
   const top = entries[entries.length - 1];
-  if (top?.id === id) {
+  if (top?.id === id && (lastPushedState as Record<string, unknown> | null)?.__mmbBackEntry === id) {
     window.history.back();
     return;
   }
-  const index = entries.findIndex((entry) => entry.id === id);
+  const index = entries.map((entry) => entry.id).lastIndexOf(id);
   if (index >= 0) entries.splice(index, 1);
   fallback?.();
 }
 
 export function removeBackEntry(id: string): void {
-  const index = entries.findIndex((entry) => entry.id === id);
+  const index = entries.map((entry) => entry.id).lastIndexOf(id);
   if (index >= 0) entries.splice(index, 1);
-}
-
-export function hasBackEntry(id: string): boolean {
-  return entries.some((entry) => entry.id === id);
 }
