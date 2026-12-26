@@ -25,6 +25,7 @@ import {
   localizeCategoryName,
 } from '../utils/format';
 import { SafeImage } from './SafeImage';
+import { pushBackEntry, closeBackEntry } from '../utils/backNavigation';
 
 interface ProductDetailModalProps {
   product: Product | null;
@@ -81,11 +82,10 @@ export function ProductDetailModal({
 
   const openImageZoom = () => {
     if (!zoomHistoryOpenRef.current) {
-      window.history.pushState(
-        { ...(window.history.state || {}), mmbImageZoom: true },
-        '',
-        window.location.href
-      );
+      pushBackEntry('product-image-zoom', () => {
+        zoomHistoryOpenRef.current = false;
+        setZoomOpen(false);
+      });
       zoomHistoryOpenRef.current = true;
     }
     setZoomOpen(true);
@@ -95,30 +95,22 @@ export function ProductDetailModal({
     setZoomOpen(false);
     if (zoomHistoryOpenRef.current) {
       zoomHistoryOpenRef.current = false;
-      // Remove only the lightbox history entry. This keeps the product page
-      // underneath instead of sending the customer back to the homepage.
-      window.history.back();
+      // Remove only the lightbox entry, keeping the product page underneath.
+      closeBackEntry('product-image-zoom', () => setZoomOpen(false));
     }
   };
 
   useEffect(() => {
     const handleProductBack = (event: PopStateEvent) => {
-      if (zoomHistoryOpenRef.current) {
-        zoomHistoryOpenRef.current = false;
-        setZoomOpen(false);
-        // Consume the image-zoom Back before closing the product beneath it.
-        event.stopImmediatePropagation();
-        return;
-      }
-
-      // Capture browser/device Back while the product modal is open. The
-      // route has already moved to its previous history entry at this point.
+      // Product route Back is handled after the central manager has had the
+      // opportunity to consume any nested image-zoom entry.
       onClose();
       event.stopImmediatePropagation();
     };
     window.addEventListener('popstate', handleProductBack, true);
     return () => window.removeEventListener('popstate', handleProductBack, true);
   }, [onClose]);
+
   const [selectedSize, setSelectedSize] = useState('');
   const [selectedColor, setSelectedColor] = useState('');
   const [qty, setQty] = useState(1);
