@@ -162,7 +162,7 @@ export function Header({
               onClick={() => setMobileMenuOpen(true)}
               aria-expanded={mobileMenuOpen}
               aria-haspopup="dialog"
-              className="md:hidden absolute left-[calc(-50vw+1.5rem)] inline-flex items-center justify-center w-10 h-10 rounded-xl border border-[#E6DCCB] dark:border-[#E6DCCB] bg-[#F8F5EF] dark:bg-[#725746] text-[#44372F] dark:text-[#FFFEFC] hover:bg-[#F3EBDD] dark:hover:bg-[#725746] shadow-sm transition-all"
+              className="lg:hidden absolute left-[calc(-50vw+1.5rem)] inline-flex items-center justify-center w-10 h-10 rounded-xl border border-[#E6DCCB] dark:border-[#E6DCCB] bg-[#F8F5EF] dark:bg-[#725746] text-[#44372F] dark:text-[#FFFEFC] hover:bg-[#F3EBDD] dark:hover:bg-[#725746] shadow-sm transition-all"
               aria-label="মেনু খুলুন"
             >
               <Menu className="w-5 h-5" />
@@ -190,7 +190,7 @@ export function Header({
             </button>
           </div>
 
-          <nav className="mmb-header-nav hidden md:flex items-center gap-1.5 rounded-2xl border border-[#E6DCCB]/80 dark:border-[#E6DCCB]/80 bg-[#F8F5EF]/80 dark:bg-[#725746]/70 p-1.5 text-[13px] font-semibold text-[#817970] dark:text-[#817970] shadow-inner">
+          <nav className="mmb-header-nav hidden lg:flex items-center gap-1.5 rounded-2xl border border-[#E6DCCB]/80 dark:border-[#E6DCCB]/80 bg-[#F8F5EF]/80 dark:bg-[#725746]/70 p-1.5 text-[13px] font-semibold text-[#817970] dark:text-[#817970] shadow-inner">
             {navItems.map((item) => (
               <button
                 key={item.label}
