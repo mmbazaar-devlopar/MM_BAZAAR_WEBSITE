@@ -112,3 +112,25 @@ export function setRouteBackHandler(handler: ((event: PopStateEvent) => void) | 
   routeBackHandler = handler;
   if (typeof window !== 'undefined') ensureListener();
 }
+
+/** Change the purpose of the current top entry without adding another history step. */
+export function replaceBackEntry(currentId: string, nextId: string, handler: BackHandler): void {
+  if (typeof window === 'undefined') return;
+  ensureListener();
+  const top = entries[entries.length - 1];
+  if (top?.id !== currentId || lastPushedState?.__mmbBackEntry !== currentId) {
+    pushBackEntry(nextId, handler);
+    return;
+  }
+  entries[entries.length - 1] = { id: nextId, handler };
+  internalHistoryWrite = true;
+  try {
+    window.history.replaceState(
+      { ...(window.history.state || {}), __mmbBackEntry: nextId },
+      '',
+      window.location.href
+    );
+  } finally {
+    internalHistoryWrite = false;
+  }
+}
