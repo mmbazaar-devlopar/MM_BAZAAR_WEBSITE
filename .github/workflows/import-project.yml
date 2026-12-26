@@ -14,7 +14,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 1
-      - name: Download and copy complete source project
+      - name: Download and copy project files
         env:
           SOURCE_REPO: 'rummon4443-cmyk/mm_bazaar_website'
         run: |
@@ -22,14 +22,13 @@ jobs:
           mkdir -p /tmp/mm-source
           curl -fL "https://codeload.github.com/${SOURCE_REPO}/tar.gz/refs/heads/main" -o /tmp/source.tar.gz
           tar -xzf /tmp/source.tar.gz -C /tmp/mm-source --strip-components=1
-          rsync -a --delete --exclude='.git' --exclude='.github/workflows/import-project.yml' \
-            --exclude='.github/workflows/build_apk.yml' --exclude='.github/workflows/build_user_apk.yml' \
-            /tmp/mm-source/ ./
-          rm -f .github/workflows/import-project.yml
+          # GitHub App token cannot push workflow files without the separate workflows permission.
+          # Keep destination workflows intact and import all other project files.
+          rsync -a --delete --exclude='.git' --exclude='.github/workflows/***' /tmp/mm-source/ ./
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -A
           if ! git diff --cached --quiet; then
-            git commit -m 'Import complete project from rummon4443-cmyk/mm_bazaar_website'
+            git commit -m 'Import project files from rummon4443-cmyk/mm_bazaar_website'
             git push
           fi
