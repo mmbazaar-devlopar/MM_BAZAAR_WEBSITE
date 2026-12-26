@@ -932,6 +932,9 @@ export default function App() {
   // Resolve crawlable category URLs to the existing catalog filter.
   useEffect(() => {
     if (categories.length === 0) return;
+    // Product detail is a temporary route over the current page. Never let
+    // category synchronization overwrite its URL and destroy the Back target.
+    if (window.location.pathname.startsWith('/product/')) return;
 
     if (!categoryRouteSyncReady.current) {
       const match = window.location.pathname.match(/^\/category\/([^/]+)\/?$/);
