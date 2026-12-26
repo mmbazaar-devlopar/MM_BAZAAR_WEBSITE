@@ -53,7 +53,10 @@ function handlePopState(event: PopStateEvent) {
   }
 
   const index = entries.map((entry) => entry.id).lastIndexOf(id);
-  if (index < 0) return;
+  if (index < 0) {
+    routeBackHandler?.(event);
+    return;
+  }
   const [entry] = entries.splice(index, 1);
   entry.handler();
   event.stopImmediatePropagation();
