@@ -72,7 +72,7 @@ import { DebouncedSearchInput } from './components/DebouncedSearchInput';
 import type { ReceiptData } from './components/PrintableReceiptModal';
 const PrintableReceiptModal = lazy(() => import('./components/PrintableReceiptModal').then((m) => ({ default: m.PrintableReceiptModal })));
 import { useVoiceSearch } from './hooks/useVoiceSearch';
-import { pushBackEntry, closeBackEntry } from './utils/backNavigation';
+import { pushBackEntry, closeBackEntry, setRouteBackHandler } from './utils/backNavigation';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
 
 const STORAGE_CART = 'mmb_web_cart_v1';
@@ -622,8 +622,8 @@ export default function App() {
       setAccountOpen(page === 'profile');
       setRouteLocation(currentPath + window.location.search);
     };
-    window.addEventListener('popstate', handlePagePopState);
-    return () => window.removeEventListener('popstate', handlePagePopState);
+    setRouteBackHandler(handlePagePopState);
+    return () => setRouteBackHandler(null);
   }, [activeProduct]);
 
   // Open product with a shareable, crawlable product URL.
