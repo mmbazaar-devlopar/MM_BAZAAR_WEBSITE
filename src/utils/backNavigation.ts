@@ -134,3 +134,8 @@ export function replaceBackEntry(currentId: string, nextId: string, handler: Bac
     internalHistoryWrite = false;
   }
 }
+
+/** Request a single Back step through the shared navigation owner. */
+export function goBack(): void {
+  if (typeof window !== 'undefined') window.history.back();
+}
