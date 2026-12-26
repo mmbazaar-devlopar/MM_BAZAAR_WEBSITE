@@ -20,4 +20,4 @@ Allow: /
 User-agent: Google-Extended
 Allow: /
 
-Sitemap: https://mm-bazaar.web.app/sitemap.xml
+Sitemap: https://mm-bazaar-online.web.app/sitemap.xml
