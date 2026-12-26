@@ -189,9 +189,9 @@ export function Header({
           >
             <span className="h-9 w-9 sm:h-12 sm:w-12 shrink-0 rounded-xl sm:rounded-2xl border border-[#C5A46D] bg-gradient-to-br from-[#FFFEFC] via-[#F8F3E8] to-[#EDE3CF] shadow-[0_3px_12px_rgba(148,121,69,0.18),inset_0_1px_0_rgba(255,255,255,0.95)] flex items-center justify-center overflow-hidden">
               <img
-                src="/apple-touch-icon.png"
-                alt=""
-                className="h-full w-full object-contain mix-blend-lighten"
+                src="/assets/aistudio/ic_mm_logo_b78c54ca.webp"
+                alt="MM BAZAAR লোগো"
+                className="h-full w-full object-contain p-1"
               />
             </span>
             <span className="flex min-w-0 flex-col items-start">
