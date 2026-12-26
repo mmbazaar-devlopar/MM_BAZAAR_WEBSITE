@@ -93,6 +93,18 @@ export function OrdersModal({
     } else setConfirmCancelId(null);
   };
 
+  const handleOrdersClose = () => {
+    if (ordersBackRef.current.confirm) {
+      requestCancelOrder(null);
+      return;
+    }
+    if (ordersBackRef.current.tab) {
+      changeOrdersTab('orders');
+      return;
+    }
+    onClose();
+  };
+
   useEffect(() => {
     if (open) {
       setTab(initialTab);
@@ -355,7 +367,7 @@ export function OrdersModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-0 sm:p-4">
-      <div className="fixed inset-0 bg-[#5D6A5F]/35 backdrop-blur-xs" onClick={onClose} />
+      <div className="fixed inset-0 bg-[#5D6A5F]/35 backdrop-blur-xs" onClick={handleOrdersClose} />
 
       <div role="dialog" aria-modal="true" aria-labelledby="mm-orders-modal-title" className="mmb-orders-light relative w-full max-w-2xl h-[100dvh] sm:h-auto sm:max-h-[88vh] bg-[#FFFEFC]  sm:rounded-2xl border border-[#E6DCCB]  shadow-2xl flex flex-col overflow-hidden">
         <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-[#E6DCCB] ">
@@ -375,7 +387,7 @@ export function OrdersModal({
             )}
             <button
               type="button"
-              onClick={onClose}
+              onClick={handleOrdersClose}
               className="w-9 h-9 rounded-lg border border-[#E6DCCB]  flex items-center justify-center text-[#817970] hover:text-[#44372F]  "
               aria-label="বন্ধ করুন"
             >
