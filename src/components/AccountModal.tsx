@@ -124,6 +124,18 @@ export function AccountModal({
     } else setProfileTab('overview');
   };
 
+  const handleAccountClose = () => {
+    if (activePolicy) {
+      closeAccountPolicy();
+      return;
+    }
+    if (accountBackStateRef.current.edit) {
+      toggleProfileEdit();
+      return;
+    }
+    onClose();
+  };
+
   useEffect(() => {
     if (profile) {
       setEditName(profile.name || '');
@@ -244,7 +256,7 @@ export function AccountModal({
 
             <button
               type="button"
-              onClick={() => (activePolicy ? closeAccountPolicy() : onClose())}
+              onClick={handleAccountClose}
               className="w-9 h-9 rounded-lg border border-[#E6DCCB]  bg-white  flex items-center justify-center text-[#725746] hover:text-[#44372F]  "
               aria-label="বন্ধ করুন"
             >
