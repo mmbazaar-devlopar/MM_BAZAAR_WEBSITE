@@ -177,6 +177,10 @@ export function OrdersModal({
     setCancellingId(orderId);
     try {
       await cancelOrder(orderId, guestOrderTokens[orderId] ?? null);
+      closeBackEntry('orders-cancel-confirm', () => {
+        ordersBackRef.current.confirm = false;
+        setConfirmCancelId(null);
+      });
       setConfirmCancelId(null);
       onNotify('অর্ডার বাতিল করা হয়েছে', 'success');
       await loadMyOrders();
