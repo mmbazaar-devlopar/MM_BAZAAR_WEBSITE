@@ -3,6 +3,7 @@ import { Heart, Search, ShoppingBag, Star, Trash2, X, Zap } from 'lucide-react';
 import type { Product } from '../types/store';
 import { formatMoney, getAvailableStock, getDiscountPercent, getOldPrice } from '../utils/format';
 import { SafeImage } from './SafeImage';
+import { pushBackEntry, closeBackEntry } from '../utils/backNavigation';
 
 interface WishlistDrawerProps {
   open: boolean;
@@ -34,30 +35,31 @@ export function WishlistDrawer({
   const [confirmClear, setConfirmClear] = useState(false);
   const confirmClearBackRef = useRef(false);
 
-  useEffect(() => {
-    if (!open) return;
-    const handleWishlistConfirmBack = (event: PopStateEvent) => {
-      if (!confirmClearBackRef.current) return;
-      confirmClearBackRef.current = false;
-      toggleClearConfirmation(false);
-      event.stopImmediatePropagation();
-    };
-    window.addEventListener('popstate', handleWishlistConfirmBack, true);
-    return () => window.removeEventListener('popstate', handleWishlistConfirmBack, true);
-  }, [open]);
-
   const handleWishlistClose = () => {
-    if (confirmClearBackRef.current) window.history.back();
+    if (confirmClearBackRef.current) {
+      closeBackEntry('wishlist-clear-confirm', () => {
+        confirmClearBackRef.current = false;
+        setConfirmClear(false);
+      });
+      return;
+    }
     onClose();
   };
 
   const toggleClearConfirmation = (next: boolean) => {
     if (next) {
-      window.history.pushState({ ...(window.history.state || {}), mmbWishlistClearConfirm: true }, '', window.location.href);
       confirmClearBackRef.current = true;
+      pushBackEntry('wishlist-clear-confirm', () => {
+        confirmClearBackRef.current = false;
+        setConfirmClear(false);
+      });
       setConfirmClear(true);
-    } else if (confirmClearBackRef.current) window.history.back();
-    else setConfirmClear(false);
+    } else if (confirmClearBackRef.current) {
+      closeBackEntry('wishlist-clear-confirm', () => {
+        confirmClearBackRef.current = false;
+        setConfirmClear(false);
+      });
+    } else setConfirmClear(false);
   };
 
   const filteredProducts = useMemo(() => {
