@@ -119,7 +119,10 @@ export function WishlistDrawer({
                     type="button"
                     onClick={() => {
                       onClearWishlist();
-                      setConfirmClear(false);
+                      closeBackEntry('wishlist-clear-confirm', () => {
+                        confirmClearBackRef.current = false;
+                        setConfirmClear(false);
+                      });
                     }}
                     className="px-2.5 py-1.5 rounded-lg bg-[#713D45] text-white text-[11px] font-semibold"
                   >
