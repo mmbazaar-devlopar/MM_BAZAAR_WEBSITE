@@ -224,7 +224,7 @@ export function ProductDetailModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-0 sm:p-6">
-      <div className="fixed inset-0 bg-black/55 backdrop-blur-xs" onClick={onClose} />
+      <div className="fixed inset-0 bg-black/55 backdrop-blur-xs" onClick={() => zoomOpen ? closeImageZoom() : onClose()} />
 
       <div role="dialog" aria-modal="true" aria-labelledby="mm-product-detail-title" className="mmb-product-detail-page relative w-full max-w-5xl max-h-[100dvh] sm:max-h-[90vh] bg-white dark:bg-[#44372F] sm:rounded-2xl border border-[#E6DCCB] dark:border-[#725746] shadow-2xl overflow-y-auto flex flex-col">
         {/* Top Modal Header */}
@@ -259,7 +259,7 @@ export function ProductDetailModal({
             )}
             <button
               type="button"
-              onClick={onClose}
+              onClick={() => zoomOpen ? closeImageZoom() : onClose()}
               className="w-10 h-10 rounded-lg border border-[#E6DCCB] dark:border-[#725746] flex items-center justify-center text-[#44372F] dark:text-[#F8F5EF] hover:bg-[#F8F5EF] dark:hover:bg-[#725746] transition-colors"
               aria-label="বন্ধ করুন"
             >
