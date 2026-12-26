@@ -9,6 +9,7 @@ import {
   trackOrderByPhoneAndCode,
 } from '../services/supabase';
 import { formatMoney, formatOrderDate, statusLabelBn } from '../utils/format';
+import { pushBackEntry, closeBackEntry } from '../utils/backNavigation';
 
 interface OrdersModalProps {
   open: boolean;
@@ -60,45 +61,36 @@ export function OrdersModal({
   const [cancellingId, setCancellingId] = useState<string | null>(null);
   const ordersBackRef = useRef({ tab: false, confirm: false });
 
-  useEffect(() => {
-    if (!open) return;
-    const handleOrdersBack = (event: PopStateEvent) => {
-      if (window.history.state?.mmbOrderCancel || ordersBackRef.current.confirm) {
-        ordersBackRef.current.confirm = false;
-        setConfirmCancelId(null);
-        event.stopImmediatePropagation();
-        return;
-      }
-      if (window.history.state?.mmbOrdersTrack || ordersBackRef.current.tab) {
-        ordersBackRef.current.tab = false;
-        setTab('orders');
-        event.stopImmediatePropagation();
-      }
-    };
-    window.addEventListener('popstate', handleOrdersBack, true);
-    return () => window.removeEventListener('popstate', handleOrdersBack, true);
-  }, [open]);
-
   const changeOrdersTab = (next: 'orders' | 'track') => {
     if (next === tab) return;
     if (next === 'track') {
-      window.history.pushState({ ...(window.history.state || {}), mmbOrdersTrack: true }, '', window.location.href);
       ordersBackRef.current.tab = true;
+      pushBackEntry('orders-track-tab', () => {
+        ordersBackRef.current.tab = false;
+        setTab('orders');
+      });
+      setTab(next);
     } else if (ordersBackRef.current.tab) {
-      window.history.back();
-      return;
-    }
-    setTab(next);
+      closeBackEntry('orders-track-tab', () => {
+        ordersBackRef.current.tab = false;
+        setTab('orders');
+      });
+    } else setTab(next);
   };
   const requestCancelOrder = (id: string | null) => {
     if (id) {
-      window.history.pushState({ ...(window.history.state || {}), mmbOrderCancel: true }, '', window.location.href);
       ordersBackRef.current.confirm = true;
+      pushBackEntry('orders-cancel-confirm', () => {
+        ordersBackRef.current.confirm = false;
+        setConfirmCancelId(null);
+      });
+      setConfirmCancelId(id);
     } else if (ordersBackRef.current.confirm) {
-      window.history.back();
-      return;
-    }
-    setConfirmCancelId(id);
+      closeBackEntry('orders-cancel-confirm', () => {
+        ordersBackRef.current.confirm = false;
+        setConfirmCancelId(null);
+      });
+    } else setConfirmCancelId(null);
   };
 
   useEffect(() => {
