@@ -25,6 +25,7 @@ import {
   X,
 } from 'lucide-react';
 import type { StoreSettings, UserProfile } from '../types/store';
+import { pushBackEntry, closeBackEntry } from '../utils/backNavigation';
 import {
   resetPassword,
   signInWithEmail,
