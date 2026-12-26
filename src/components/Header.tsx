@@ -240,7 +240,7 @@ export function Header({
               </div>
               <button
                 type="button"
-                onClick={() => setMobileMenuOpen(false)}
+                onClick={closeMobileMenu}
                 className="w-9 h-9 flex items-center justify-center rounded-lg border border-[#E6DCCB] dark:border-[#725746] text-[#817970] dark:text-[#A5B9AE] hover:bg-[#F8F5EF] dark:hover:bg-[#725746] shrink-0"
                 aria-label="মেনু বন্ধ করুন"
               >
