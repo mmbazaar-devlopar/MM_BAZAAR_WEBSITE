@@ -72,6 +72,7 @@ import { DebouncedSearchInput } from './components/DebouncedSearchInput';
 import type { ReceiptData } from './components/PrintableReceiptModal';
 const PrintableReceiptModal = lazy(() => import('./components/PrintableReceiptModal').then((m) => ({ default: m.PrintableReceiptModal })));
 import { useVoiceSearch } from './hooks/useVoiceSearch';
+import { pushBackEntry, closeBackEntry } from './utils/backNavigation';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
 
 const STORAGE_CART = 'mmb_web_cart_v1';
@@ -267,8 +268,6 @@ export default function App() {
     wishlistOpen,
     accountOpen,
   };
-  const previousBackLayerRef = useRef<string | null>(null);
-  const suppressBackLayerSyncRef = useRef(false);
 
   const notify = useCallback((text: string, tone: 'info' | 'success' | 'error' = 'info') => {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -563,15 +562,13 @@ export default function App() {
   const closeAccount = useCallback(() => navigatePage('home', true), [navigatePage]);
 
   const dismissBackLayer = useCallback((fallback: () => void) => {
-    if (window.history.state?.mmbOverlay) {
-      window.history.back();
-      return;
-    }
-    fallback();
+    const layer = activeBackLayerRef.current;
+    if (layer) closeBackEntry(layer, fallback);
+    else fallback();
   }, []);
 
-  // Give each transient overlay its own browser-history layer. Back closes
-  // the topmost overlay first; only the next Back changes the underlying page.
+  // One central Back stack owns transient overlays. Nested overlays each keep
+  // their own entry, so closing a receipt returns to orders rather than exiting.
   const activeBackLayer =
     activeReceipt ? 'receipt' :
     supportOpen ? 'support' :
@@ -580,78 +577,54 @@ export default function App() {
     cartOpen && activePage !== 'cart' ? 'cart' :
     wishlistOpen && activePage !== 'wishlist' ? 'wishlist' :
     accountOpen && activePage !== 'profile' ? 'account' : null;
+  const activeBackLayerRef = useRef<string | null>(activeBackLayer);
+  activeBackLayerRef.current = activeBackLayer;
 
   useEffect(() => {
-    const previous = previousBackLayerRef.current;
-    if (suppressBackLayerSyncRef.current) {
-      suppressBackLayerSyncRef.current = false;
-      previousBackLayerRef.current = activeBackLayer;
-      return;
-    }
-    if (activeBackLayer && activeBackLayer !== previous) {
-      window.history.pushState(
-        { ...(window.history.state || {}), mmbOverlay: activeBackLayer },
-        '',
-        window.location.href
-      );
-    } else if (!activeBackLayer && previous && window.history.state?.mmbOverlay) {
-      const nextState = { ...(window.history.state || {}) };
-      delete nextState.mmbOverlay;
-      window.history.replaceState(nextState, '', window.location.href);
-    } else if (activeBackLayer && previous && activeBackLayer !== previous && window.history.state?.mmbOverlay) {
-      window.history.replaceState(
-        { ...(window.history.state || {}), mmbOverlay: activeBackLayer },
-        '',
-        window.location.href
-      );
-    }
-    previousBackLayerRef.current = activeBackLayer;
-  }, [activeBackLayer]);
+    if (!activeBackLayer) return;
+    const layer = activeBackLayer;
+    const closeLayer = () => {
+      switch (layer) {
+        case 'receipt': setActiveReceipt(null); break;
+        case 'support':
+          setSupportOpen(false);
+          refreshUnreadChat(authUser.userId);
+          break;
+        case 'orders': setOrdersOpen(false); break;
+        case 'category': setCatalogModalOpen(false); break;
+        case 'cart': setCartOpen(false); break;
+        case 'wishlist': setWishlistOpen(false); break;
+        case 'account': setAccountOpen(false); break;
+      }
+    };
+    pushBackEntry(layer, closeLayer);
+    return () => {
+      // A consumed entry is already gone; this only clears stale registrations.
+    };
+  }, [activeBackLayer, authUser.userId, refreshUnreadChat]);
 
-  // Synchronize routes and dismiss only the highest-priority transient layer.
+  // Route Back is handled here only when no transient layer owns the top entry.
   useEffect(() => {
     const handlePagePopState = () => {
       const currentPath = window.location.pathname;
       const isProductRoute = currentPath.startsWith('/product/');
-
-      // A product detail opened from the catalog is a route layered over the
-      // existing page/modal. When Back returns to that non-product URL, close
-      // the product first and preserve the underlying catalog/search state.
       if (activeProduct && !isProductRoute) {
         setActiveProduct(null);
         setRouteLocation(currentPath + window.location.search);
         return;
       }
-
-      const layer = activeBackLayer;
-      if (layer) {
-        suppressBackLayerSyncRef.current = true;
-        switch (layer) {
-          case 'receipt': setActiveReceipt(null); break;
-          case 'support':
-            setSupportOpen(false);
-            refreshUnreadChat(authUser.userId);
-            break;
-          case 'orders': setOrdersOpen(false); break;
-          case 'category': setCatalogModalOpen(false); break;
-          case 'cart': setCartOpen(false); break;
-          case 'wishlist': setWishlistOpen(false); break;
-          case 'account': setAccountOpen(false); break;
-        }
-      } else {
-        const page = pageFromPath(currentPath);
-        if (!isProductRoute) setActiveProduct(null);
-        setActivePage(page);
-        setCatalogModalOpen(page === 'catalog');
-        setCartOpen(page === 'cart');
-        setWishlistOpen(page === 'wishlist');
-        setAccountOpen(page === 'profile');
-      }
+      const page = pageFromPath(currentPath);
+      if (!isProductRoute) setActiveProduct(null);
+      setActivePage(page);
+      setCatalogModalOpen(page === 'catalog');
+      setCartOpen(page === 'cart');
+      setWishlistOpen(page === 'wishlist');
+      setAccountOpen(page === 'profile');
       setRouteLocation(currentPath + window.location.search);
     };
     window.addEventListener('popstate', handlePagePopState);
     return () => window.removeEventListener('popstate', handlePagePopState);
-  }, [activeBackLayer, activeProduct, authUser.userId, refreshUnreadChat]);
+  }, [activeProduct]);
 
   // Open product with a shareable, crawlable product URL.
   const openProduct = useCallback((product: Product) => {
