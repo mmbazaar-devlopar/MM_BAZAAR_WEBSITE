@@ -30,7 +30,7 @@ export function pushBackEntry(id: string, handler: BackHandler): void {
   if (typeof window === 'undefined') return;
   ensureListener();
   const existing = entries.findIndex((entry) => entry.id === id);
-  if (existing >= 0) entries.splice(existing, 1);
+  if (existing >= 0) return;
   entries.push({ id, handler });
   window.history.pushState(
     { ...(window.history.state || {}), __mmbBackEntry: id },
