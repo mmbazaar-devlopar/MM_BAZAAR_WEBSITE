@@ -226,6 +226,10 @@ export function AccountModal({
         address: editAddress.trim(),
       });
       onNotify('প্রোফাইল সফলভাবে আপডেট হয়েছে', 'success');
+      closeBackEntry('account-profile-edit', () => {
+        accountBackStateRef.current.edit = false;
+        setProfileTab('overview');
+      });
       setProfileTab('overview');
       onAuthChanged();
     } catch (err) {
