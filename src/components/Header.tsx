@@ -223,7 +223,7 @@ export function Header({
 
       {/* Upgraded Mobile Slide-Out Menu Drawer */}
       {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 md:hidden">
+        <div className="fixed inset-0 z-50 lg:hidden">
           <button
             type="button"
             className="fixed inset-0 w-full h-full bg-black/50 backdrop-blur-xs cursor-default"
