@@ -25,7 +25,7 @@ import {
   getOldPrice,
 } from '../utils/format';
 import { SafeImage } from './SafeImage';
-import { pushBackEntry, closeBackEntry } from '../utils/backNavigation';
+import { pushBackEntry, closeBackEntry, replaceBackEntry } from '../utils/backNavigation';
 
 interface CartDrawerProps {
   open: boolean;
@@ -334,6 +334,7 @@ export function CartDrawer({
       setDiscountAmount(0);
       setCouponInput('');
       setTrxId('');
+      replaceBackEntry('cart-checkout-step', 'cart-order-receipt', () => setStep('cart'));
       setStep('receipt');
       onOrderSuccess(res.order_id, res.access_token);
     } catch (err) {
