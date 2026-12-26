@@ -100,16 +100,7 @@ export function ProductDetailModal({
     }
   };
 
-  useEffect(() => {
-    const handleProductBack = (event: PopStateEvent) => {
-      // Product route Back is handled after the central manager has had the
-      // opportunity to consume any nested image-zoom entry.
-      onClose();
-      event.stopImmediatePropagation();
-    };
-    window.addEventListener('popstate', handleProductBack, true);
-    return () => window.removeEventListener('popstate', handleProductBack, true);
-  }, [onClose]);
+  // Product-route Back is dispatched by the app-wide navigation manager.
 
   const [selectedSize, setSelectedSize] = useState('');
   const [selectedColor, setSelectedColor] = useState('');
