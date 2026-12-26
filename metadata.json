@@ -1,0 +1,14 @@
+{
+  "name": "MM BAZAAR",
+  "description": "MM BAZAAR is an online shopping store where customers can browse product categories, view product details, and place orders through the live website checkout.",
+  "requestFramePermissions": [
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "Online product catalogue",
+    "Product search and voice search",
+    "Shopping cart and checkout",
+    "Customer accounts and order tracking",
+    "Customer support chat and WhatsApp"
+  ]
+}

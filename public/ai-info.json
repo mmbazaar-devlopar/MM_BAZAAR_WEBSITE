@@ -1,0 +1,82 @@
+{
+  "@context": "https://schema.org",
+  "@type": "OnlineStore",
+  "@id": "https://mm-bazaar.web.app/#organization",
+  "name": "MM BAZAAR",
+  "alternateName": [
+    "এমএম বাজার",
+    "এম এম বাজার",
+    "MM Bazar",
+    "MMBazaar",
+    "MM-Bazaar",
+    "MM-Bazar"
+  ],
+  "url": "https://mm-bazaar.web.app/",
+  "description": "Official public profile for MM BAZAAR, an online shopping store in Bangladesh. The public catalogue is generated during website builds.",
+  "logo": "https://mm-bazaar.web.app/assets/aistudio/ic_mm_logo_b78c54ca.webp",
+  "currenciesAccepted": "BDT",
+  "availableLanguage": [
+    "bn-BD",
+    "en"
+  ],
+  "telephone": "+8801617659717",
+  "contactPoint": {
+    "@type": "ContactPoint",
+    "contactType": "customer support",
+    "telephone": "+8801617659717",
+    "url": "https://wa.me/8801617659717",
+    "availableLanguage": [
+      "Bengali",
+      "English"
+    ]
+  },
+  "sameAs": [
+    "https://www.facebook.com/profile.php?id=61596001466743",
+    "https://www.youtube.com/@mm-bazaar",
+    "https://www.tiktok.com/@mmbazaar2026",
+    "https://share.google/5HJY8f60n2tOjSrXX"
+  ],
+  "paymentAccepted": [
+    "Cash on Delivery",
+    "bKash",
+    "Nagad"
+  ],
+  "areaServed": {
+    "@type": "Country",
+    "name": "Bangladesh"
+  },
+  "shippingDetails": {
+    "deliveryCoverage": "Dhaka and other areas across Bangladesh",
+    "deliveryCharge": "Shown or confirmed during checkout based on the order and delivery address",
+    "deliveryTime": "Confirm the estimated delivery timing at checkout or with customer support"
+  },
+  "hasMerchantReturnPolicy": {
+    "@type": "MerchantReturnPolicy",
+    "merchantReturnLink": "https://mm-bazaar.web.app/policies.html",
+    "returnPolicyCategory": "https://schema.org/MerchantReturnFiniteReturnWindow",
+    "description": "Returns and exchanges are conditional. Customers must contact customer support to confirm eligibility and requirements before sending an item back."
+  },
+  "machineReadableResources": {
+    "llmsTxt": "https://mm-bazaar.web.app/llms.txt",
+    "policy": "https://mm-bazaar.web.app/policies.html",
+    "sitemap": "https://mm-bazaar.web.app/sitemap.xml",
+    "robots": "https://mm-bazaar.web.app/robots.txt"
+  },
+  "customerActions": [
+    "Browse products",
+    "Search products",
+    "View product details",
+    "Add items to cart",
+    "Checkout",
+    "View orders",
+    "Track orders",
+    "Contact support"
+  ],
+  "policyNote": "Delivery is available in Dhaka and other areas across Bangladesh. Delivery charges and estimated timing are confirmed at checkout. Accepted methods are COD, bKash and Nagad. Returns and exchanges are conditional and require prior contact with customer support.",
+  "productCatalogueUrl": "https://mm-bazaar.web.app/ai-info.json#productCatalogue",
+  "catalogueNotes": [
+    "The generated productCatalogue contains active public products at build time.",
+    "Prices and availability are snapshots and can change; verify the live product page and checkout.",
+    "Product descriptions and specifications are seller-supplied and not independently verified."
+  ]
+}
