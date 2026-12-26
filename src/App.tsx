@@ -1797,13 +1797,18 @@ export default function App() {
         deliveryOut={settings.del_out}
         onClose={() => {
           const returnPath = productReturnPathRef.current || '/';
-          // Close the modal deterministically. The underlying catalog/search
-          // state remains mounted, so restoring its route must not reset filters.
-          window.history.replaceState(
-            { ...(window.history.state || {}), mmbProduct: false },
-            '',
-            returnPath
-          );
+          const currentIsProductRoute = window.location.pathname.startsWith('/product/');
+          // If this is an in-app product route, let the browser/device Back
+          // consume its real history entry. The popstate callback below then
+          // restores the still-mounted source page without rewriting its state.
+          if (currentIsProductRoute && window.history.state?.mmbProduct) {
+            window.history.back();
+            return;
+          }
+          // A directly opened product URL has no in-app return entry.
+          if (currentIsProductRoute) {
+            window.history.replaceState({}, '', returnPath);
+          }
           const returnUi = productReturnUiRef.current;
           setActivePage(returnUi.activePage);
           setCatalogModalOpen(returnUi.catalogModalOpen);
