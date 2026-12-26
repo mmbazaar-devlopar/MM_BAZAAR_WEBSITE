@@ -117,11 +117,24 @@ export function CartDrawer({
     }
   }, [open, initialStep, lines.length]);
 
-  // Checkout is a nested step in the central Back stack.
+  // Checkout and order confirmation are nested steps in the central Back stack.
   useEffect(() => {
     if (!open || step !== 'checkout') return;
     pushBackEntry('cart-checkout-step', () => setStep('cart'));
   }, [open, step]);
+
+  useEffect(() => {
+    if (!open || step !== 'receipt') return;
+    pushBackEntry('cart-order-receipt', () => setStep('cart'));
+  }, [open, step]);
+
+  const handleBackToCart = () => {
+    if (step === 'receipt') {
+      closeBackEntry('cart-order-receipt', () => setStep('cart'));
+      return;
+    }
+    closeBackEntry('cart-checkout-step', () => setStep('cart'));
+  };
 
   const handleClose = () => {
     if (confirmClearBackRef.current) {
@@ -391,7 +404,7 @@ export function CartDrawer({
             {step === 'checkout' && (
               <button
                 type="button"
-                onClick={() => setStep('cart')}
+                onClick={handleBackToCart}
                 className="w-9 h-9 rounded-lg border border-[#E6DCCB] dark:border-[#725746] flex items-center justify-center hover:bg-[#F8F5EF] dark:hover:bg-[#725746] shrink-0"
                 aria-label="কার্টে ফিরে যান"
               >
