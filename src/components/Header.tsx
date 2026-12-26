@@ -155,63 +155,64 @@ export function Header({
   return (
     <>
       <header className="mmb-marketplace-header relative sticky top-0 z-40 overflow-visible border-b border-[#E6DCCB]/80 dark:border-[#E6DCCB]/80 bg-white/95 dark:bg-[#44372F]/95 backdrop-blur-xl shadow-[0_8px_28px_rgba(15,23,42,0.08)] before:absolute before:inset-x-0 before:top-0 before:h-[3px] before:bg-gradient-to-r before:from-[#F3EBDD] before:via-[#C5A46D] before:to-[#725746]">
-        <div className="relative max-w-[1440px] mx-auto px-3 sm:px-5 lg:px-6 min-h-[76px] sm:min-h-[88px] py-2 flex items-center justify-between gap-3 lg:gap-6">
-          <div className="mmb-header-brand absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10 flex items-center justify-center">
+        <div className="mmb-header-inner relative max-w-[1440px] mx-auto px-3 sm:px-5 lg:px-6 min-h-[68px] sm:min-h-[82px] py-2 grid grid-cols-[40px_minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:gap-3">
+          <div className="mmb-header-left flex items-center min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-expanded={mobileMenuOpen}
               aria-haspopup="dialog"
-              className="lg:hidden absolute left-[calc(-50vw+1.5rem)] inline-flex items-center justify-center w-10 h-10 rounded-xl border border-[#E6DCCB] dark:border-[#E6DCCB] bg-[#F8F5EF] dark:bg-[#725746] text-[#44372F] dark:text-[#FFFEFC] hover:bg-[#F3EBDD] dark:hover:bg-[#725746] shadow-sm transition-all"
+              className="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-xl border border-[#D6C39A] dark:border-[#9B8354] bg-[#F8F5EF] dark:bg-[#725746] text-[#44372F] dark:text-[#FFFEFC] shadow-sm hover:shadow-md transition-all"
               aria-label="মেনু খুলুন"
             >
               <Menu className="w-5 h-5" />
             </button>
-            <button
-              type="button"
-              onClick={onGoHome}
-              className="inline-flex items-center gap-2 sm:gap-3 text-left whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-blue-500 rounded-2xl group"
-            >
-              <span className="h-11 w-11 sm:h-[54px] sm:w-[54px] shrink-0 rounded-2xl border border-[#C5A46D] bg-gradient-to-br from-[#FFFEFC] via-[#F8F3E8] to-[#EDE3CF] shadow-[0_3px_12px_rgba(148,121,69,0.18),inset_0_1px_0_rgba(255,255,255,0.95)] flex items-center justify-center overflow-hidden">
-                <img
-                  src="/apple-touch-icon.png"
-                  alt="MM BAZAAR-এর আসল লোগো"
-                  className="h-full w-full object-contain mix-blend-lighten"
-                />
-              </span>
-              <span className="flex flex-col">
-                <span className="mmb-premium-wordmark font-display inline-flex items-center justify-center w-fit max-w-full text-[1.65rem] sm:text-[2.3rem] font-black leading-none tracking-[0.10em] whitespace-nowrap rounded-xl border border-[#D6C39A] dark:border-[#9B8354] bg-gradient-to-br from-[#FFFEFC] via-[#F7F1E4] to-[#EDE3CF] dark:from-[#44372F] dark:via-[#725746] dark:to-[#725746] px-4 py-2 sm:px-6 sm:py-2.5 text-[#44372F] dark:text-[#FFFEFC] shadow-[0_3px_12px_rgba(148,121,69,0.14),inset_0_1px_0_rgba(255,255,255,0.9)] ring-1 ring-[#D6C39A]/30 dark:ring-[#9B8354]/30 group-hover:border-[#B89A60] group-hover:shadow-[0_5px_18px_rgba(148,121,69,0.22)] transition-all duration-200">
-                  {storeName || 'MM BAZAAR'}
-                </span>
-                <span className="inline-flex w-fit items-center gap-1.5 text-[9px] sm:text-[10px] font-bold tracking-[0.08em] uppercase text-[#817970] dark:text-[#817970] mt-1.5 rounded-full border border-[#E6DCCB] dark:border-[#E6DCCB] bg-[#F8F5EF]/90 dark:bg-[#725746]/90 px-2.5 py-1 shadow-sm">
-                  {tagline || 'আপনার বিশ্বস্ত অনলাইন শপ'}
-                </span>
-              </span>
-            </button>
+            <nav className="mmb-header-nav hidden lg:flex items-center gap-0.5 xl:gap-1 rounded-2xl border border-[#E6DCCB]/80 dark:border-[#E6DCCB]/80 bg-[#F8F5EF]/80 dark:bg-[#725746]/70 p-1 text-[12px] xl:text-[13px] font-semibold text-[#817970] dark:text-[#E6DCCB] shadow-inner">
+              {navItems.map((item) => (
+                <button
+                  key={item.label}
+                  type="button"
+                  onClick={item.action}
+                  className="relative px-2 xl:px-2.5 py-2 rounded-xl hover:text-[#725746] dark:hover:text-white hover:bg-white dark:hover:bg-[#725746] hover:shadow-sm transition-all whitespace-nowrap focus-visible:outline-2 focus-visible:outline-blue-500"
+                >
+                  {item.label}
+                </button>
+              ))}
+            </nav>
           </div>
 
-          <nav className="mmb-header-nav hidden lg:flex items-center gap-1.5 rounded-2xl border border-[#E6DCCB]/80 dark:border-[#E6DCCB]/80 bg-[#F8F5EF]/80 dark:bg-[#725746]/70 p-1.5 text-[13px] font-semibold text-[#817970] dark:text-[#817970] shadow-inner">
-            {navItems.map((item) => (
-              <button
-                key={item.label}
-                type="button"
-                onClick={item.action}
-                className="relative px-3 py-2 rounded-xl hover:text-[#725746] dark:hover:text-white hover:bg-white dark:hover:bg-[#725746] hover:shadow-sm transition-all whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-blue-500"
-              >
-                {item.label}
-              </button>
-            ))}
-          </nav>
+          <button
+            type="button"
+            onClick={onGoHome}
+            aria-label="MM BAZAAR হোম"
+            className="mmb-header-brand justify-self-center inline-flex items-center gap-2 sm:gap-3 min-w-0 max-w-full text-left rounded-2xl group focus-visible:outline-2 focus-visible:outline-blue-500"
+          >
+            <span className="h-9 w-9 sm:h-12 sm:w-12 shrink-0 rounded-xl sm:rounded-2xl border border-[#C5A46D] bg-gradient-to-br from-[#FFFEFC] via-[#F8F3E8] to-[#EDE3CF] shadow-[0_3px_12px_rgba(148,121,69,0.18),inset_0_1px_0_rgba(255,255,255,0.95)] flex items-center justify-center overflow-hidden">
+              <img
+                src="/apple-touch-icon.png"
+                alt=""
+                className="h-full w-full object-contain mix-blend-lighten"
+              />
+            </span>
+            <span className="flex min-w-0 flex-col items-start">
+              <span className="mmb-premium-wordmark font-display text-[1.05rem] sm:text-[1.55rem] lg:text-[1.65rem] xl:text-[1.85rem] font-black leading-none tracking-[0.07em] whitespace-nowrap text-[#44372F] dark:text-[#FFFEFC] drop-shadow-[0_1px_0_rgba(197,164,109,0.25)] group-hover:text-[#725746] dark:group-hover:text-[#F3EBDD] transition-colors">
+                {storeName || 'MM BAZAAR'}
+              </span>
+              <span className="hidden sm:inline-flex items-center mt-1 text-[9px] lg:text-[10px] font-bold tracking-[0.06em] text-[#817970] dark:text-[#E6DCCB] whitespace-nowrap">
+                {tagline || 'আপনার বিশ্বস্ত অনলাইন শপ'}
+              </span>
+            </span>
+          </button>
 
-          <div className="mmb-header-actions relative z-20 flex items-center shrink-0">
+          <div className="mmb-header-actions justify-self-end flex items-center shrink-0">
             <button
               type="button"
               onClick={onOpenSupport}
               aria-label={hasUnreadChat ? 'লাইভ চ্যাট খুলুন, নতুন মেসেজ আছে' : 'লাইভ কাস্টমার সাপোর্ট চ্যাট খুলুন'}
-              className="relative inline-flex items-center justify-center gap-2 px-3.5 sm:px-5 py-2.5 min-h-[42px] rounded-xl bg-gradient-to-r from-[#F3EBDD] via-[#C5A46D] to-[#725746] hover:from-[#F3EBDD] hover:via-[#C5A46D] hover:to-[#725746] dark:from-[#F3EBDD] dark:via-[#C5A46D] dark:to-[#725746] text-white text-sm font-bold shadow-[0_6px_18px_rgba(79,70,229,0.28)] hover:shadow-[0_8px_22px_rgba(79,70,229,0.38)] hover:-translate-y-0.5 transition-all whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
+              className="relative inline-flex items-center justify-center gap-2 px-2.5 sm:px-3.5 lg:px-4 py-2.5 min-h-[42px] rounded-xl border border-[#C5A46D]/70 bg-gradient-to-r from-[#F8F3E8] via-[#E9D8B8] to-[#C5A46D] text-[#44372F] text-sm font-bold shadow-[0_4px_14px_rgba(148,121,69,0.18)] hover:shadow-[0_6px_18px_rgba(148,121,69,0.25)] hover:-translate-y-0.5 transition-all whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
             >
               <MessageSquare className="w-4 h-4 shrink-0" />
-              <span>লাইভ চ্যাট</span>
+              <span className="hidden sm:inline">লাইভ চ্যাট</span>
               {hasUnreadChat && (
                 <span className="absolute -top-1.5 -right-1.5 min-w-3.5 h-3.5 rounded-full border-2 border-white dark:border-[#44372F] bg-[#F59E0B]" aria-label="নতুন মেসেজ" />
               )}
