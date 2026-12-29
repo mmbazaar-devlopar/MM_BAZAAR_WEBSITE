@@ -2,24 +2,20 @@ import { lazy, Suspense, useCallback, useDeferredValue, useEffect, useMemo, useR
 import {
   ArrowRight,
   ArrowUp,
-  ChevronLeft,
-  ChevronRight,
   MessageCircle,
   Mic,
   Phone,
   RefreshCw,
-  RotateCcw,
   Search,
-  ShieldCheck,
-  SlidersHorizontal,
-  Sparkles,
   Tag,
-  Truck,
   WifiOff,
   Wrench,
   X,
   Zap,
 } from 'lucide-react';
+import heroFlagshipImg from './assets/images/mm_hero_flagship_1796283502509.webp';
+import editFashionImg from './assets/images/mm_edit_fashion_1796283503813.webp';
+import editLivingImg from './assets/images/mm_edit_living_1796283504545.webp';
 import type {
   CartLine,
   Category,
@@ -81,7 +77,6 @@ const STORAGE_GUEST_ORDERS = 'mmb_web_guest_orders_v1';
 const STORAGE_GUEST_TOKENS = 'mmb_web_guest_tokens_v1';
 const STORAGE_RECENT_SEARCH = 'mmb_web_recent_searches_v1';
 const STORAGE_RECENT_PRODUCTS = 'mmb_web_recent_products_v1';
-const STORAGE_THEME = 'mmb_web_theme_v1';
 
 const PAGE_SIZE = 12;
 
@@ -281,11 +276,6 @@ export default function App() {
   // MM BAZAAR uses a consistent light theme across every page and overlay.
   useEffect(() => {
     document.documentElement.classList.remove('dark');
-    try {
-      localStorage.setItem(STORAGE_THEME, 'light');
-    } catch {
-      // Ignore storage error
-    }
   }, []);
 
   // Persist local collections
@@ -752,8 +742,8 @@ export default function App() {
       document.head.appendChild(canonical);
     }
     canonical.href = category
-      ? `https://mm-bazaar.web.app/category/${categorySlug(category.name)}/`
-      : 'https://mm-bazaar.web.app/';
+      ? `https://mm-bazaar-online.web.app/category/${categorySlug(category.name)}/`
+      : 'https://mm-bazaar-online.web.app/';
 
     const ogUrl = document.querySelector<HTMLMetaElement>('meta[property="og:url"]');
     if (ogUrl) ogUrl.content = canonical.href;
@@ -789,7 +779,7 @@ export default function App() {
     const description = (cleanDescription
       ? `${product.title}। ${cleanDescription}`
       : `${product.title} MM BAZAAR-এ দেখুন। দাম, স্টক ও অর্ডারের তথ্যসহ বাংলাদেশে অনলাইন শপিং।`).slice(0, 160);
-    const canonicalUrl = `https://mm-bazaar.web.app${productPath(product)}`;
+    const canonicalUrl = `https://mm-bazaar-online.web.app${productPath(product)}`;
 
     document.title = title;
     let descriptionTag = document.querySelector<HTMLMetaElement>('meta[name="description"]');
@@ -958,27 +948,34 @@ export default function App() {
     return map;
   }, [homeCategoryProducts, products]);
 
+  const allLoadedProducts = useMemo(() => {
+    const byId = new Map<string, Product>();
+    for (const p of homeCategoryProducts) byId.set(p.id, p);
+    for (const p of products) byId.set(p.id, p);
+    return [...byId.values()];
+  }, [homeCategoryProducts, products]);
+
   const dealsCount = useMemo(
-    () => products.filter((p) => getDiscountPercent(p) > 0).length,
-    [products]
+    () => allLoadedProducts.filter((p) => getDiscountPercent(p) > 0).length,
+    [allLoadedProducts]
   );
 
   const recentProducts = useMemo(
     () =>
       recentProductIds
-        .map((id) => products.find((p) => p.id === id))
+        .map((id) => allLoadedProducts.find((p) => p.id === id))
         .filter((p): p is Product => Boolean(p)),
-    [recentProductIds, products]
+    [recentProductIds, allLoadedProducts]
   );
 
   const flashProducts = useMemo(() => {
     if (!toggles.f_s_flash_sale) return [];
-    return products.filter((p) => {
+    return allLoadedProducts.filter((p) => {
       if (!p.is_flash_sale) return false;
       if (!p.flash_ends_at) return true;
       return Date.parse(p.flash_ends_at) > nowMs;
     });
-  }, [products, toggles.f_s_flash_sale, nowMs]);
+  }, [allLoadedProducts, toggles.f_s_flash_sale, nowMs]);
 
   const flashCountdownText = useMemo(
     () =>
@@ -1102,7 +1099,8 @@ export default function App() {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [searchQuery, categoryFilter, minPrice, maxPrice]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchQuery, minPrice, maxPrice]);
 
   const visibleProducts = useMemo(
     () => filteredProducts.slice(0, visibleLimit),
@@ -1110,8 +1108,8 @@ export default function App() {
   );
 
   const wishlistProducts = useMemo(
-    () => products.filter((p) => wishlistIds.includes(p.id)),
-    [products, wishlistIds]
+    () => allLoadedProducts.filter((p) => wishlistIds.includes(p.id)),
+    [allLoadedProducts, wishlistIds]
   );
 
   const cartLines = useMemo(() => Object.values(cart), [cart]);
@@ -1122,14 +1120,14 @@ export default function App() {
 
   const relatedProducts = useMemo(() => {
     if (!activeProduct) return [];
-    const sameCategory = products.filter(
+    const sameCategory = allLoadedProducts.filter(
       (p) => p.id !== activeProduct.id && activeProduct.category_id && p.category_id === activeProduct.category_id
     );
     if (sameCategory.length >= 4) return sameCategory.slice(0, 4);
     const seen = new Set([activeProduct.id, ...sameCategory.map((p) => p.id)]);
-    const fallback = products.filter((p) => !seen.has(p.id)).slice(0, 4 - sameCategory.length);
+    const fallback = allLoadedProducts.filter((p) => !seen.has(p.id)).slice(0, 4 - sameCategory.length);
     return [...sameCategory, ...fallback];
-  }, [activeProduct, products]);
+  }, [activeProduct, allLoadedProducts]);
 
   const addToCart = (product: Product, size = '', color = '', qty = 1) => {
     if (settings.maintenance) {
@@ -1197,9 +1195,13 @@ export default function App() {
         return copy;
       }
       const stock = getAvailableStock(line.product, line.size, line.color);
+      const maxAllowed = Math.max(1, stock);
+      if (nextQty > maxAllowed) {
+        notify(`সর্বোচ্চ ${maxAllowed}টি পণ্য স্টকে রয়েছে`, 'info');
+      }
       return {
         ...prev,
-        [key]: { ...line, qty: Math.min(Math.max(1, stock), nextQty) },
+        [key]: { ...line, qty: Math.min(maxAllowed, nextQty) },
       };
     });
   };
@@ -1334,8 +1336,8 @@ export default function App() {
             <a
               href={waHref}
               target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-[#44372F] dark:bg-[#817970] text-white text-xs font-semibold"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-[#2B221D] text-[#FAF8F4] text-xs font-semibold hover:bg-[#3D3129] transition-colors"
             >
               <MessageCircle className="w-4 h-4" />
               <span>WhatsApp</span>
@@ -1347,7 +1349,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen mm-app-shell flex flex-col bg-[#F8F5EF] dark:bg-[#44372F] text-[#44372F] dark:text-[#FFFEFC] pb-28 md:pb-0">
+    <div className="min-h-screen mm-app-shell flex flex-col bg-[#FAF8F4] text-[#1F1915] pb-16 md:pb-0">
       {sharedProductLoading && (
         <div className="fixed inset-0 z-[120] flex items-center justify-center bg-[#F8F5EF] dark:bg-[#44372F] px-6" role="status" aria-live="polite">
           <div className="w-full max-w-xs rounded-2xl border border-[#E6DCCB] dark:border-[#725746] bg-white dark:bg-[#44372F] p-6 text-center shadow-xl">
@@ -1431,9 +1433,178 @@ export default function App() {
       />
 
       {activePage === 'home' && <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
-        {/* Section 2: Live Category Visual Strip & Conditional Flash Sale */}
-        {categoryFilter === 'all' && (categories.length > 0 || flashProducts.length > 0) && (
-          <section className="mmb-discovery-section max-w-[1440px] mx-auto px-2 sm:px-4 lg:px-6 py-2 sm:py-4 space-y-5 sm:space-y-7">
+        {/* Section 1: Flagship Editorial Hero with Live Search */}
+        <section className="relative overflow-hidden bg-[#2B221D]">
+          <img
+            src={heroFlagshipImg}
+            alt="MM BAZAAR কিউরেটেড সংগ্রহ"
+            fetchPriority="high"
+            className="absolute inset-0 h-full w-full object-cover object-center opacity-45"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#1F1915]/90 via-[#2B221D]/60 to-[#2B221D]/45" />
+
+          <div className="relative max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20 flex flex-col items-start justify-end gap-5">
+            <div className="max-w-2xl space-y-3">
+              <p className="text-[11px] sm:text-xs font-semibold tracking-[0.2em] uppercase text-[#C5A46D]">
+                {settings.store_name || 'MM BAZAAR'} · অনলাইন শপিং বাংলাদেশ
+              </p>
+              <h1 className="text-3xl sm:text-4xl lg:text-[3.1rem] font-extrabold leading-[1.15] tracking-tight text-[#FAF8F4]">
+                প্রতিদিনের ফ্যাশন ও পছন্দের পণ্য, এক বিশ্বস্ত ঠিকানায়
+              </h1>
+              <p className="text-sm sm:text-base text-[#E8E0D4] leading-relaxed max-w-xl">
+                {settings.tagline?.trim() || 'পণ্যের সঠিক বিবরণ দেখে সহজেই অর্ডার করুন — ক্যাশ অন ডেলিভারি ও বিকাশ/নগদ সুবিধাসহ সারাদেশে হোম ডেলিভারি।'}
+              </p>
+            </div>
+
+            {/* Integrated Live Search + Voice Search */}
+            <div className="w-full max-w-xl relative">
+              <div className="flex items-center gap-1.5 rounded-xl bg-white p-1.5 shadow-[0_18px_40px_-16px_rgba(0,0,0,0.45)] border border-white/60">
+                <Search className="w-4 h-4 text-[#6F6358] ml-2.5 shrink-0 pointer-events-none" />
+                <DebouncedSearchInput
+                  value={searchQuery}
+                  onChange={(val) => {
+                    setSearchQuery(val);
+                  }}
+                  onFocus={() => setSearchFocused(true)}
+                  onBlur={() => {
+                    window.setTimeout(() => setSearchFocused(false), 180);
+                  }}
+                  placeholder={isVoiceListening ? (voiceInterimText || 'শুনছি... পণ্যের নাম বলুন') : 'পণ্য, ব্র্যান্ড বা ক্যাটাগরি খুঁজুন...'}
+                  ariaLabel="পণ্য খুঁজুন"
+                  className="flex-1 min-w-0 bg-transparent px-2 py-2 text-sm text-[#1F1915] placeholder:text-[#6F6358] focus:outline-none"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    aria-label="সার্চ মুছুন"
+                    className="w-9 h-9 rounded-lg flex items-center justify-center text-[#6F6358] hover:bg-[#F3EFE8] transition-colors shrink-0"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={handleVoiceSearch}
+                  aria-label={isVoiceListening ? 'ভয়েস সার্চ বন্ধ করুন' : 'ভয়েস সার্চ'}
+                  className={`w-10 h-10 rounded-lg flex items-center justify-center transition-colors shrink-0 ${
+                    isVoiceListening
+                      ? 'bg-[#9B2C2C] text-white'
+                      : 'text-[#8A6934] hover:bg-[#F3EFE8]'
+                  }`}
+                >
+                  <Mic className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (searchQuery.trim()) scrollToCatalog();
+                    else navigatePage('catalog');
+                  }}
+                  className="h-10 px-4 rounded-lg bg-[#2B221D] text-[#FAF8F4] text-xs sm:text-sm font-semibold hover:bg-[#3D3129] transition-colors whitespace-nowrap shrink-0"
+                >
+                  {searchQuery.trim() ? 'খুঁজুন' : 'সব দেখুন'}
+                </button>
+              </div>
+
+              {searchFocused && recentSearches.length > 0 && !searchQuery.trim() && (
+                <div className="absolute left-0 right-0 top-full mt-1.5 z-20 rounded-xl border border-[#E8E0D4] bg-white p-2 shadow-xl">
+                  <div className="flex items-center justify-between px-2 pb-1">
+                    <span className="text-[11px] font-semibold text-[#6F6358]">সাম্প্রতিক খোঁজ</span>
+                    <button
+                      type="button"
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        setRecentSearches([]);
+                        try { localStorage.removeItem(STORAGE_RECENT_SEARCH); } catch { /* ignore */ }
+                      }}
+                      className="text-[11px] text-[#8A6934] hover:underline"
+                    >
+                      মুছুন
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5 px-1 pb-1">
+                    {recentSearches.map((term) => (
+                      <button
+                        key={term}
+                        type="button"
+                        onMouseDown={(e) => {
+                          e.preventDefault();
+                          setSearchQuery(term);
+                          scrollToCatalog();
+                        }}
+                        className="px-2.5 py-1.5 rounded-lg bg-[#FAF8F4] border border-[#E8E0D4] text-xs font-medium text-[#1F1915] hover:border-[#8A6934]"
+                      >
+                        {term}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </section>
+
+        {/* Editorial 2-Card Showcase (shown on clean home landing) */}
+        {categoryFilter === 'all' && !searchQuery.trim() && !onlyDeals && (
+          <section className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+              <button
+                type="button"
+                onClick={() => navigatePage('catalog')}
+                className="group relative overflow-hidden rounded-2xl aspect-[16/9] sm:aspect-[2/1] bg-[#2B221D] text-left"
+              >
+                <img
+                  src={editFashionImg}
+                  alt="ফ্যাশন ও লাইফস্টাইল সংগ্রহ"
+                  loading="lazy"
+                  className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-[1.03]"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#1F1915]/85 via-[#1F1915]/25 to-transparent" />
+                <div className="relative h-full p-5 sm:p-7 flex flex-col justify-end gap-1.5">
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#C5A46D]">
+                    ফ্যাশন ও স্টাইল
+                  </span>
+                  <span className="text-xl sm:text-2xl font-bold text-[#FAF8F4]">
+                    নতুন সিজনের পোশাক ও এক্সেসরিজ
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#FAF8F4] pt-1 group-hover:text-[#C5A46D] transition-colors">
+                    সংগ্রহ দেখুন <ArrowRight className="w-4 h-4" />
+                  </span>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => navigatePage('catalog')}
+                className="group relative overflow-hidden rounded-2xl aspect-[16/9] sm:aspect-[2/1] bg-[#2B221D] text-left"
+              >
+                <img
+                  src={editLivingImg}
+                  alt="ঘর ও দৈনন্দিন প্রয়োজনের পণ্য"
+                  loading="lazy"
+                  className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-[1.03]"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#1F1915]/85 via-[#1F1915]/25 to-transparent" />
+                <div className="relative h-full p-5 sm:p-7 flex flex-col justify-end gap-1.5">
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#C5A46D]">
+                    হোম ও লাইফস্টাইল
+                  </span>
+                  <span className="text-xl sm:text-2xl font-bold text-[#FAF8F4]">
+                    ঘর ও দৈনন্দিন প্রয়োজনের সেরা পণ্য
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#FAF8F4] pt-1 group-hover:text-[#C5A46D] transition-colors">
+                    ক্যাটালগ ঘুরুন <ArrowRight className="w-4 h-4" />
+                  </span>
+                </div>
+              </button>
+            </div>
+          </section>
+        )}
+
+        {/* Section 2: Conditional Flash Sale */}
+        {categoryFilter === 'all' && flashProducts.length > 0 && (
+          <section className="mmb-discovery-section max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 space-y-5">
             {/* Conditional Flash Sale Strip */}
             {flashProducts.length > 0 && (
               <div
@@ -1498,11 +1669,16 @@ export default function App() {
                   <button
                     key={c.code}
                     type="button"
-                    onClick={() => {
-                      navigator.clipboard?.writeText(c.code).catch(() => {});
-                      notify(`কুপন "${c.code}" কপি হয়েছে — চেকআউটে ব্যবহার করুন`, 'success');
+                    onClick={async () => {
+                      try {
+                        if (!navigator.clipboard) throw new Error('clipboard unavailable');
+                        await navigator.clipboard.writeText(c.code);
+                        notify(`কুপন "${c.code}" কপি হয়েছে — চেকআউটে ব্যবহার করুন`, 'success');
+                      } catch {
+                        notify(`কুপন কোড: "${c.code}" — অনুগ্রহ করে হাতে কপি করুন`, 'info');
+                      }
                     }}
-                    className="px-2.5 py-1 rounded-lg border border-dashed border-[#817970] bg-white dark:bg-[#44372F] text-[11px] font-bold text-[#44372F] dark:text-[#E6DCCB] hover:bg-[#FFFEFC]"
+                    className="px-3 py-1.5 min-h-[36px] rounded-lg border border-dashed border-[#8A6934] bg-white text-xs font-bold text-[#1F1915] hover:bg-[#FAF8F4] transition-colors"
                   >
                     {c.code} · {c.type === 'percent' ? `${c.value}% ছাড়` : `৳${c.value} ছাড়`}
                   </button>
@@ -1554,11 +1730,40 @@ export default function App() {
               ))}
             </div>
           ) : initialProductsError ? (
-            <div className="rounded-2xl border border-[#E6DCCB] dark:border-[#725746] bg-white dark:bg-[#44372F] p-8 text-center space-y-3">
-              <p className="text-sm font-semibold text-[#713D45] dark:text-[#C99C96]">{initialProductsError}</p>
-              <button type="button" onClick={() => loadStore()} className="px-4 py-2 rounded-xl bg-[#A9874F] text-white text-sm font-semibold">
-                পুনরায় চেষ্টা করুন
-              </button>
+            <div className="rounded-2xl border border-[#E8E0D4] bg-white px-6 py-12 text-center space-y-4">
+              <div className="w-12 h-12 rounded-full bg-[#F5EEE2] text-[#8A6934] flex items-center justify-center mx-auto">
+                <RefreshCw className="w-5 h-5" />
+              </div>
+              <div className="max-w-md mx-auto space-y-1.5">
+                <h3 className="text-lg font-bold text-[#1F1915]">পণ্য তালিকা এই মুহূর্তে লোড করা যায়নি</h3>
+                <p className="text-sm text-[#6F6358] leading-relaxed">{initialProductsError}</p>
+              </div>
+              <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={() => loadStore()}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 min-h-[44px] rounded-xl bg-[#2B221D] text-[#FAF8F4] text-sm font-semibold hover:bg-[#3D3129] transition-colors"
+                >
+                  <RefreshCw className="w-4 h-4" />
+                  <span>পুনরায় চেষ্টা করুন</span>
+                </button>
+                <a
+                  href={`tel:${phoneNum}`}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[44px] rounded-xl border border-[#D4C8B8] bg-[#FAF8F4] text-[#1F1915] text-sm font-semibold hover:bg-[#F3EFE8] transition-colors"
+                >
+                  <Phone className="w-4 h-4 text-[#8A6934]" />
+                  <span>হটলাইন</span>
+                </a>
+                <a
+                  href={waHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[44px] rounded-xl border border-[#D4C8B8] bg-[#FAF8F4] text-[#216E4E] text-sm font-semibold hover:bg-[#F3EFE8] transition-colors"
+                >
+                  <MessageCircle className="w-4 h-4" />
+                  <span>WhatsApp</span>
+                </a>
+              </div>
             </div>
           ) : filteredProducts.length === 0 && (searchQuery.trim() || categoryFilter !== 'all' || onlyDeals) ? (
             <div className="rounded-2xl border border-[#E6DCCB] dark:border-[#725746] bg-white dark:bg-[#44372F] p-8 text-center space-y-2">

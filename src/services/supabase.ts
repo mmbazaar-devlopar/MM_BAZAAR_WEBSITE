@@ -126,6 +126,49 @@ async function getValidToken(): Promise<string> {
   }
 }
 
+let serviceQuotaRestricted = false;
+
+export function isServiceQuotaRestricted(): boolean {
+  return serviceQuotaRestricted;
+}
+
+export function resetServiceQuotaFlag(): void {
+  serviceQuotaRestricted = false;
+}
+
+function toFriendlyErrorMessage(status: number, rawText: string): string {
+  const lower = rawText.toLowerCase();
+  if (
+    status === 402 ||
+    lower.includes('exceed_realtime_connection_count_quota') ||
+    lower.includes('service for this project is restricted') ||
+    lower.includes('spend cap')
+  ) {
+    serviceQuotaRestricted = true;
+    return 'স্টোর সার্ভারটি সাময়িকভাবে সীমিত অবস্থায় আছে। অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন অথবা সরাসরি কল/WhatsApp-এ যোগাযোগ করুন।';
+  }
+  if (status === 429) {
+    return 'একসাথে অনেক অনুরোধ পাঠানো হয়েছে। কিছুক্ষণ অপেক্ষা করে আবার চেষ্টা করুন।';
+  }
+  if (status >= 500) {
+    return 'সার্ভারে সাময়িক সমস্যা হচ্ছে। অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন।';
+  }
+  let message = `অনুরোধ সম্পন্ন হয়নি (${status})`;
+  try {
+    const errObj = JSON.parse(rawText);
+    const candidate = String(errObj.message || errObj.msg || errObj.error_description || '').trim();
+    if (candidate && candidate.length < 180 && !candidate.startsWith('{')) {
+      message = candidate;
+    }
+  } catch {
+    const clean = rawText.trim();
+    if (clean && clean.length < 160 && !clean.startsWith('<') && !clean.startsWith('{')) {
+      message = clean;
+    }
+  }
+  return message;
+}
+
 async function request<T>(
   path: string,
   options: { method?: string; body?: unknown; prefer?: string; useAnon?: boolean; range?: string } = {}
@@ -139,24 +182,23 @@ async function request<T>(
   if (options.prefer) headers.Prefer = options.prefer;
   if (options.range) headers.Range = options.range;
 
-  const res = await fetch(`${SUPABASE_URL}${path}`, {
-    method: options.method || 'GET',
-    headers,
-    body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${SUPABASE_URL}${path}`, {
+      method: options.method || 'GET',
+      headers,
+      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+    });
+  } catch {
+    throw new Error('ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।');
+  }
 
   const text = await res.text();
   if (!res.ok) {
-    let message = `অনুরোধ সম্পন্ন হয়নি (${res.status})`;
-    try {
-      const errObj = JSON.parse(text);
-      message = errObj.message || errObj.msg || errObj.error_description || message;
-    } catch {
-      if (text) message = text;
-    }
-    throw new Error(message);
+    throw new Error(toFriendlyErrorMessage(res.status, text));
   }
 
+  serviceQuotaRestricted = false;
   if (!text) return null as T;
   return JSON.parse(text) as T;
 }
@@ -640,8 +682,23 @@ export async function toggleChatMessageStar(params: { chatId: string; userId: st
   return true;
 }
 
+const BLOCKED_UPLOAD_MIMES = new Set([
+  'text/html',
+  'application/xhtml+xml',
+  'image/svg+xml',
+  'application/javascript',
+  'text/javascript',
+  'application/x-javascript',
+]);
+
+const BLOCKED_UPLOAD_EXTS = /\.(html?|xhtml|svgz?|js|mjs|cjs|php|exe|sh|bat)$/i;
+
 export async function uploadChatAttachment(userId: string, file: File): Promise<string> {
   if (!file.size || file.size > 25 * 1024 * 1024) throw new Error('ফাইল সর্বোচ্চ ২৫ MB হতে পারবে');
+  const mime = (file.type || '').toLowerCase().trim();
+  if (BLOCKED_UPLOAD_MIMES.has(mime) || BLOCKED_UPLOAD_EXTS.test(file.name)) {
+    throw new Error('নিরাপত্তার কারণে এই ধরনের ফাইল আপলোড করা যাবে না');
+  }
   const safeName = file.name.replace(/[^A-Za-z0-9._-]/g, '_').slice(0, 100) || 'attachment';
   const path = userId + '/' + crypto.randomUUID() + '-' + safeName;
   const token = await getValidToken();
@@ -659,7 +716,16 @@ export async function createChatAttachmentSignedUrl(path: string): Promise<strin
     method: 'POST',
     body: { expiresIn: 3600 },
   });
-  return result.signedURL.startsWith('http') ? result.signedURL : SUPABASE_URL + '/storage/v1' + result.signedURL;
+  const url = result.signedURL.startsWith('http') ? result.signedURL : SUPABASE_URL + '/storage/v1' + result.signedURL;
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+      throw new Error('অবৈধ ফাইল লিংক');
+    }
+    return parsed.toString();
+  } catch {
+    throw new Error('অবৈধ ফাইল লিংক');
+  }
 }
 
 export async function sendChatAttachment(params: {
@@ -708,9 +774,28 @@ export function subscribeStoreRealtime(
   let heartbeatTimer: number | null = null;
   let reconnectTimer: number | null = null;
   let attempt = 0;
+  const MAX_RECONNECT_ATTEMPTS = 4;
+
+  const stopSocket = () => {
+    if (heartbeatTimer) {
+      window.clearInterval(heartbeatTimer);
+      heartbeatTimer = null;
+    }
+    if (reconnectTimer) {
+      window.clearTimeout(reconnectTimer);
+      reconnectTimer = null;
+    }
+    try {
+      socket?.close(1000, 'cleanup');
+    } catch {
+      // Ignore close error
+    }
+    socket = null;
+  };
 
   const connect = () => {
-    if (closed) return;
+    if (closed || serviceQuotaRestricted) return;
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
     const wsUrl = `${SUPABASE_URL.replace('https://', 'wss://')}/realtime/v1/websocket?apikey=${SUPABASE_KEY}&vsn=1.0.0`;
     try {
       socket = new WebSocket(wsUrl);
@@ -753,6 +838,10 @@ export function subscribeStoreRealtime(
 
       if (heartbeatTimer) window.clearInterval(heartbeatTimer);
       heartbeatTimer = window.setInterval(() => {
+        if (serviceQuotaRestricted) {
+          stopSocket();
+          return;
+        }
         if (socket?.readyState === WebSocket.OPEN) {
           socket.send(
             JSON.stringify({
@@ -780,15 +869,23 @@ export function subscribeStoreRealtime(
       }
     };
 
+    socket.onerror = () => {
+      // onclose will handle backoff
+    };
+
     socket.onclose = () => {
-      if (heartbeatTimer) window.clearInterval(heartbeatTimer);
-      if (!closed) scheduleReconnect();
+      if (heartbeatTimer) {
+        window.clearInterval(heartbeatTimer);
+        heartbeatTimer = null;
+      }
+      if (!closed && !serviceQuotaRestricted) scheduleReconnect();
     };
   };
 
   const scheduleReconnect = () => {
-    if (closed || reconnectTimer) return;
-    const delay = Math.min(30000, 1000 * Math.pow(2, Math.min(attempt, 5)));
+    if (closed || reconnectTimer || serviceQuotaRestricted) return;
+    if (attempt >= MAX_RECONNECT_ATTEMPTS) return;
+    const delay = Math.min(30000, 1500 * Math.pow(2, attempt));
     attempt += 1;
     reconnectTimer = window.setTimeout(() => {
       reconnectTimer = null;
@@ -796,17 +893,22 @@ export function subscribeStoreRealtime(
     }, delay);
   };
 
+  const onVisibilityChange = () => {
+    if (closed || serviceQuotaRestricted) return;
+    if (document.visibilityState === 'hidden') {
+      stopSocket();
+    } else if (!socket && attempt < MAX_RECONNECT_ATTEMPTS) {
+      connect();
+    }
+  };
+
+  document.addEventListener('visibilitychange', onVisibilityChange);
   connect();
 
   return () => {
     closed = true;
-    if (heartbeatTimer) window.clearInterval(heartbeatTimer);
-    if (reconnectTimer) window.clearTimeout(reconnectTimer);
-    try {
-      socket?.close(1000, 'unmounted');
-    } catch {
-      // Ignore close error
-    }
+    document.removeEventListener('visibilitychange', onVisibilityChange);
+    stopSocket();
   };
 }
 

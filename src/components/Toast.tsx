@@ -11,7 +11,7 @@ export function ToastContainer({ toasts, onDismiss }: ToastContainerProps) {
 
   return (
     <div
-      className="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-[calc(100%-2.5rem)] pointer-events-none"
+      className="fixed bottom-[72px] md:bottom-5 right-4 md:right-5 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none"
       aria-live="polite"
     >
       {toasts.map((toast) => {
@@ -23,24 +23,25 @@ export function ToastContainer({ toasts, onDismiss }: ToastContainerProps) {
               : Info;
         const accentClass =
           toast.tone === 'success'
-            ? 'text-[#A9874F] dark:text-[#C5A46D]'
+            ? 'text-[#216E4E]'
             : toast.tone === 'error'
-              ? 'text-[#713D45] dark:text-[#C99C96]'
-              : 'text-[#B87B14] dark:text-[#C5A46D]';
+              ? 'text-[#9B2C2C]'
+              : 'text-[#8A6934]';
 
         return (
           <div
             key={toast.id}
-            className="pointer-events-auto flex items-center justify-between gap-3 rounded-xl border border-[#E6DCCB] dark:border-[#725746] bg-white/95 dark:bg-[#44372F]/95 backdrop-blur-md px-4 py-3 shadow-lg text-sm text-[#44372F] dark:text-[#F8F5EF]"
+            role={toast.tone === 'error' ? 'alert' : 'status'}
+            className="pointer-events-auto flex items-center justify-between gap-3 rounded-xl border border-[#E8E0D4] bg-white/95 backdrop-blur-md pl-4 pr-2 py-2.5 shadow-[0_12px_32px_-8px_rgba(31,25,21,0.18)] text-sm text-[#1F1915]"
           >
-            <div className="flex items-center gap-2.5 min-w-0">
-              <Icon className={`w-4 h-4 shrink-0 ${accentClass}`} />
-              <span className="truncate">{toast.text}</span>
+            <div className="flex items-start gap-2.5 min-w-0">
+              <Icon className={`w-4 h-4 shrink-0 mt-0.5 ${accentClass}`} />
+              <span className="leading-snug">{toast.text}</span>
             </div>
             <button
               type="button"
               onClick={() => onDismiss(toast.id)}
-              className="p-1 rounded-md text-[#817970] hover:text-[#44372F] dark:text-[#A99B88] dark:hover:text-white transition-colors shrink-0"
+              className="w-9 h-9 rounded-lg flex items-center justify-center text-[#6F6358] hover:text-[#1F1915] hover:bg-[#F3EFE8] transition-colors shrink-0"
               aria-label="বার্তা বন্ধ করুন"
             >
               <X className="w-4 h-4" />

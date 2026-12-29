@@ -94,6 +94,15 @@ export function WishlistDrawer({
     [products]
   );
 
+  useEffect(() => {
+    if (!open || pageMode) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') handleWishlistClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
+
   if (!open) return null;
 
   return (

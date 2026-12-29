@@ -153,6 +153,17 @@ export function ProductDetailModal({
     setQty((current) => Math.min(Math.max(1, available), current));
   }, [product, selectedSize, selectedColor]);
 
+  useEffect(() => {
+    if (!product) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (zoomOpen) closeImageZoom();
+      else onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
+
   if (!product) return null;
 
   const stock = getAvailableStock(product, selectedSize, selectedColor);
@@ -458,7 +469,7 @@ export function ProductDetailModal({
               <a
                 href={stockInquiryHref}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-[#A9874F] bg-[#EDF5F0] dark:bg-[#725746] text-[#725746] dark:text-[#C5A46D] text-xs sm:text-sm font-semibold hover:bg-[#DFEDE5] dark:hover:bg-[#725746] transition-colors"
               >
                 <MessageCircle className="w-4 h-4 shrink-0" />

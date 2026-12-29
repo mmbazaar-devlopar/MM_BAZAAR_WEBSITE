@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Printer, X, FileText, Phone, MapPin, CalendarDays, ReceiptText } from 'lucide-react';
+import { Printer, X, Phone, MapPin, CalendarDays, ReceiptText } from 'lucide-react';
 import type { OrderItem, StoreSettings } from '../types/store';
 import { formatMoney, formatOrderDate, statusLabelBn } from '../utils/format';
 import { SafeImage } from './SafeImage';
@@ -25,6 +25,15 @@ interface PrintableReceiptModalProps {
 }
 
 export function PrintableReceiptModal({ receipt, settings, onClose }: PrintableReceiptModalProps) {
+  useEffect(() => {
+    if (!receipt) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [receipt, onClose]);
+
   if (!receipt) return null;
 
   const invoiceId = receipt.orderId ? receipt.orderId.slice(0, 8).toUpperCase() : 'INVOICE';
@@ -55,19 +64,51 @@ export function PrintableReceiptModal({ receipt, settings, onClose }: PrintableR
 
     const clonedInvoice = invoice.cloneNode(true) as HTMLElement;
     clonedInvoice.querySelectorAll<HTMLImageElement>('img').forEach((img) => {
-      img.src = new URL(img.getAttribute('src') || img.src, document.baseURI).href;
+      const rawSrc = img.getAttribute('src') || img.src;
+      try {
+        const resolved = new URL(rawSrc, document.baseURI);
+        if (resolved.protocol === 'https:' || resolved.protocol === 'http:') {
+          img.src = resolved.href;
+        }
+      } catch {
+        img.removeAttribute('src');
+      }
+      img.setAttribute('referrerpolicy', 'no-referrer');
     });
-    const stylesheetLinks = Array.from(document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]'))
-      .map((link) => '<link rel="stylesheet" href="' + link.href + '">').join('');
-    const inlineStyles = Array.from(document.querySelectorAll('style'))
-      .map((style) => style.outerHTML).join('');
 
-    printDocument.open();
-    printDocument.write('<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
-      stylesheetLinks + inlineStyles +
-      '<style>@page{size:A4;margin:11mm}html,body{margin:0!important;padding:0!important;background:#fff!important;color:#44372F!important}body{font-family:Arial,"Noto Sans Bengali",sans-serif}.mm-invoice-document{display:block!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;background:#fff!important}.mm-invoice-document table{width:100%!important;min-width:0!important}.mm-invoice-document tr,.mm-invoice-document section,.mm-invoice-document footer{break-inside:avoid;page-break-inside:avoid}.mm-invoice-document .overflow-x-auto{overflow:visible!important}img,*{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head><body>' +
-      clonedInvoice.outerHTML + '</body></html>');
-    printDocument.close();
+    // Build print document with DOM nodes instead of HTML string concatenation
+    printDocument.documentElement.lang = 'bn';
+    printDocument.head.replaceChildren();
+    printDocument.body.replaceChildren();
+
+    const metaCharset = printDocument.createElement('meta');
+    metaCharset.setAttribute('charset', 'utf-8');
+    printDocument.head.appendChild(metaCharset);
+
+    const metaViewport = printDocument.createElement('meta');
+    metaViewport.name = 'viewport';
+    metaViewport.content = 'width=device-width,initial-scale=1';
+    printDocument.head.appendChild(metaViewport);
+
+    document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]').forEach((link) => {
+      const copy = printDocument.createElement('link');
+      copy.rel = 'stylesheet';
+      copy.href = link.href;
+      printDocument.head.appendChild(copy);
+    });
+
+    document.querySelectorAll('style').forEach((style) => {
+      const copy = printDocument.createElement('style');
+      copy.textContent = style.textContent;
+      printDocument.head.appendChild(copy);
+    });
+
+    const printStyle = printDocument.createElement('style');
+    printStyle.textContent =
+      '@page{size:A4;margin:11mm}html,body{margin:0!important;padding:0!important;background:#fff!important;color:#1F1915!important}body{font-family:Arial,"Noto Sans Bengali",sans-serif}.mm-invoice-document{display:block!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;background:#fff!important}.mm-invoice-document table{width:100%!important;min-width:0!important}.mm-invoice-document tr,.mm-invoice-document section,.mm-invoice-document footer{break-inside:avoid;page-break-inside:avoid}.mm-invoice-document .overflow-x-auto{overflow:visible!important}img,*{-webkit-print-color-adjust:exact;print-color-adjust:exact}';
+    printDocument.head.appendChild(printStyle);
+
+    printDocument.body.appendChild(printDocument.importNode(clonedInvoice, true));
 
     let disposed = false;
     const cleanup = () => {
@@ -119,7 +160,7 @@ export function PrintableReceiptModal({ receipt, settings, onClose }: PrintableR
             <div className="mb-7 flex flex-col justify-between gap-5 border-b-2 border-[#A9874F] pb-6 sm:flex-row sm:items-start">
               <div className="flex min-w-0 items-center gap-4">
                 <div className="flex h-[68px] w-[68px] shrink-0 items-center justify-center rounded-2xl bg-[#F8F5EF] p-2">
-                  <img src="/assets/aistudio/ic_mm_logo_b78c54ca.webp" alt={storeName} className="h-full w-full object-contain" />
+                  <img src="/assets/aistudio/ic_mm_logo_b78c54ca.webp" alt={storeName} referrerPolicy="no-referrer" className="h-full w-full object-contain" />
                 </div>
                 <div className="min-w-0">
                   <h1 className="break-words text-xl font-extrabold tracking-tight text-[#44372F] sm:text-2xl">{storeName}</h1>

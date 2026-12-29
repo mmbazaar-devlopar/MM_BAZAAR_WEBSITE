@@ -18,7 +18,22 @@ function normalizeImageUrl(raw?: string | null): string {
   let trimmed = raw.trim().replace(/^["']|["']$/g, '');
   if (!trimmed) return '';
   if (trimmed.startsWith('//')) trimmed = `https:${trimmed}`;
-  return trimmed;
+
+  // Allow safe relative paths (excluding protocol-relative)
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) return trimmed;
+
+  // Allow only raster data URLs
+  if (/^data:image\/(png|jpe?g|webp|gif|avif);base64,/i.test(trimmed)) return trimmed;
+
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return parsed.toString();
+    }
+  } catch {
+    return '';
+  }
+  return '';
 }
 
 export function SafeImage({
@@ -39,11 +54,11 @@ export function SafeImage({
   if (!cleanSrc || failed) {
     return (
       <div
-        className={`flex flex-col items-center justify-center bg-[#F3EBDD] text-[#725746] border border-[#E6DCCB] px-4 text-center ${className}`}
+        className={`flex flex-col items-center justify-center bg-[#F3EFE8] text-[#6F6358] px-4 text-center ${className}`}
         role="img"
         aria-label={alt}
       >
-        <Package className="w-7 h-7 stroke-[1.5] mb-2 opacity-70" />
+        <Package className="w-7 h-7 stroke-[1.4] mb-1.5 opacity-60" />
         {showFallbackLabel && (
           <span className="text-xs font-medium line-clamp-2 max-w-[16ch]">
             {fallbackLabel || alt}
@@ -53,23 +68,20 @@ export function SafeImage({
     );
   }
 
-  // AVIF variants are not present in Storage yet. Use the existing WebP
-  // object directly so browsers do not make guaranteed-to-fail AVIF requests.
   return (
-    <picture>
-      <img
-        src={cleanSrc}
-        alt={alt}
-        width={imageWidth}
-        loading={loading}
-        fetchPriority={fetchPriority}
-        decoding="async"
-        onError={() => {
-          setFailedSrc(cleanSrc);
-          onError?.();
-        }}
-        className={className}
-      />
-    </picture>
+    <img
+      src={cleanSrc}
+      alt={alt}
+      width={imageWidth}
+      loading={loading}
+      fetchPriority={fetchPriority}
+      decoding="async"
+      referrerPolicy="no-referrer"
+      onError={() => {
+        setFailedSrc(cleanSrc);
+        onError?.();
+      }}
+      className={className}
+    />
   );
 }

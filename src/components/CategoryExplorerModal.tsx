@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ChevronDown, ChevronRight, ChevronUp, Grid2X2, Mic, RotateCcw, Search, SlidersHorizontal, X } from 'lucide-react';
+import { ChevronDown, ChevronRight, ChevronUp, Grid2X2, Mic, RotateCcw, Search, SlidersHorizontal, X } from 'lucide-react';
 import type { Category, FeatureToggles, Product, SortMode } from '../types/store';
 import { fetchProductsByIds, searchProductIds } from '../services/supabase';
 import {
@@ -186,6 +186,15 @@ export function CategoryExplorerModal({
     return () => observer.disconnect();
   }, [open, pageMode, limit, filtered.length]);
 
+  useEffect(() => {
+    if (!open || pageMode) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, pageMode, onClose]);
+
   if (!open) return null;
 
   const handleReset = () => {
@@ -217,15 +226,9 @@ export function CategoryExplorerModal({
         showWishlist={toggles.f_s_wishlist}
         showBrand={toggles.f_p_brand}
         showOldPrice={toggles.f_p_oldprice}
-        onOpen={(item) => {
-          onClose();
-          onOpenProduct(item);
-        }}
+        onOpen={onOpenProduct}
         onQuickAdd={onQuickAdd}
-        onBuyNow={(item) => {
-          onClose();
-          onBuyNow(item);
-        }}
+        onBuyNow={onBuyNow}
         onToggleWishlist={onToggleWishlist}
       />
     );
@@ -269,30 +272,30 @@ export function CategoryExplorerModal({
                 <span className="text-[10px] text-[#817970]">{categories.length} টি</span>
               </div>
               <div className="space-y-1 max-h-[420px] overflow-y-auto pr-1">
-                <button type="button" onClick={() => chooseCategory('all')} className={`w-full flex items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left text-xs transition-colors ${catId === 'all' ? 'bg-[#EAF4ED] text-[#A9874F] dark:bg-[#725746] dark:text-[#8CE0B7] font-bold' : 'text-[#53675B] dark:text-[#D8C6A7] hover:bg-[#F4F8F5] dark:hover:bg-[#725746]'}`}>
-                  <span>সব পণ্য</span><span>{products.length}</span>
+                <button type="button" onClick={() => chooseCategory('all')} className={`w-full flex items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left text-xs transition-colors ${catId === 'all' ? 'bg-[#2B221D] text-[#FAF8F4] font-semibold' : 'text-[#4A3F36] hover:bg-[#F3EFE8]'}`}>
+                  <span>সব পণ্য</span><span className="tabular-nums">{products.length}</span>
                 </button>
                 {categories.map((category) => (
-                  <button key={category.id} type="button" onClick={() => chooseCategory(category.id)} className={`w-full flex items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left text-xs transition-colors ${catId === category.id ? 'bg-[#EAF4ED] text-[#A9874F] dark:bg-[#725746] dark:text-[#8CE0B7] font-bold' : 'text-[#53675B] dark:text-[#D8C6A7] hover:bg-[#F4F8F5] dark:hover:bg-[#725746]'}`}>
+                  <button key={category.id} type="button" onClick={() => chooseCategory(category.id)} className={`w-full flex items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left text-xs transition-colors ${catId === category.id ? 'bg-[#2B221D] text-[#FAF8F4] font-semibold' : 'text-[#4A3F36] hover:bg-[#F3EFE8]'}`}>
                     <span className="flex items-center gap-2 min-w-0">
                       {category.icon_url?.trim() ? <SafeImage src={category.icon_url} alt={category.name} className="w-5 h-5 rounded object-contain shrink-0" /> : <Grid2X2 className="w-4 h-4 shrink-0 opacity-60" />}
                       <span className="truncate">{localizeCategoryName(category.name)}</span>
                     </span>
-                    <span className="text-[10px] opacity-70">{categoryCounts.get(category.id) ?? 0}</span>
+                    <span className="text-[11px] opacity-75 tabular-nums">{categoryCounts.get(category.id) ?? 0}</span>
                   </button>
                 ))}
               </div>
-              <div className="border-t border-[#E8EEE9] dark:border-[#725746] mt-4 pt-4">
+              <div className="border-t border-[#E8E0D4] mt-4 pt-4">
                 <div className="flex items-center justify-between mb-3">
-                  <h3 className="font-bold text-sm text-[#725746] dark:text-[#F8F5EF]">দাম ও স্টক</h3>
-                  {activeFilterCount > 0 && <button type="button" onClick={() => { setMinPrice(''); setMaxPrice(''); setOnlyInStock(false); }} className="text-[10px] text-[#A9874F]">রিসেট</button>}
+                  <h3 className="font-bold text-sm text-[#1F1915]">দাম ও স্টক</h3>
+                  {activeFilterCount > 0 && <button type="button" onClick={() => { setMinPrice(''); setMaxPrice(''); setOnlyInStock(false); }} className="text-xs font-medium text-[#8A6934]">রিসেট</button>}
                 </div>
                 <div className="grid grid-cols-2 gap-2">
-                  <input type="number" min={0} value={minPrice} onChange={(e) => setMinPrice(e.target.value)} placeholder="সর্বনিম্ন ৳" aria-label="সর্বনিম্ন দাম" className="min-w-0 w-full rounded-lg border border-[#D8E3DA] dark:border-[#725746] bg-[#FAFCFA] dark:bg-[#44372F] px-2 py-2 text-xs outline-none focus:ring-2 focus:ring-[#A9874F]" />
-                  <input type="number" min={0} value={maxPrice} onChange={(e) => setMaxPrice(e.target.value)} placeholder="সর্বোচ্চ ৳" aria-label="সর্বোচ্চ দাম" className="min-w-0 w-full rounded-lg border border-[#D8E3DA] dark:border-[#725746] bg-[#FAFCFA] dark:bg-[#44372F] px-2 py-2 text-xs outline-none focus:ring-2 focus:ring-[#A9874F]" />
+                  <input type="number" min={0} value={minPrice} onChange={(e) => setMinPrice(e.target.value)} placeholder="সর্বনিম্ন ৳" aria-label="সর্বনিম্ন দাম" className="min-w-0 w-full rounded-lg border border-[#E8E0D4] bg-[#FAF8F4] px-2.5 py-2 text-xs outline-none focus:ring-2 focus:ring-[#8A6934]" />
+                  <input type="number" min={0} value={maxPrice} onChange={(e) => setMaxPrice(e.target.value)} placeholder="সর্বোচ্চ ৳" aria-label="সর্বোচ্চ দাম" className="min-w-0 w-full rounded-lg border border-[#E8E0D4] bg-[#FAF8F4] px-2.5 py-2 text-xs outline-none focus:ring-2 focus:ring-[#8A6934]" />
                 </div>
-                <label className="flex items-center gap-2 mt-3 text-xs text-[#53675B] dark:text-[#D8C6A7] cursor-pointer">
-                  <input type="checkbox" checked={onlyInStock} onChange={(e) => setOnlyInStock(e.target.checked)} className="w-4 h-4 accent-[#A9874F]" />
+                <label className="flex items-center gap-2 mt-3 text-xs text-[#4A3F36] cursor-pointer">
+                  <input type="checkbox" checked={onlyInStock} onChange={(e) => setOnlyInStock(e.target.checked)} className="w-4 h-4 accent-[#2B221D]" />
                   শুধু স্টকে থাকা পণ্য
                 </label>
               </div>
@@ -323,9 +326,9 @@ export function CategoryExplorerModal({
                 </div>
 
                 <div className="lg:hidden mt-3 flex gap-2 overflow-x-auto no-scrollbar pb-0.5">
-                  <button type="button" onClick={() => chooseCategory('all')} className={`shrink-0 rounded-full px-3.5 py-2 text-[11px] font-semibold ${catId === 'all' ? 'bg-[#A9874F] text-white' : 'bg-[#F0F5F1] dark:bg-[#725746] text-[#53675B] dark:text-[#C3D5C9]'}`}>সব পণ্য</button>
+                  <button type="button" onClick={() => chooseCategory('all')} className={`shrink-0 rounded-lg px-3.5 py-2 min-h-[36px] text-xs font-semibold transition-colors ${catId === 'all' ? 'bg-[#2B221D] text-[#FAF8F4]' : 'bg-[#F3EFE8] text-[#4A3F36]'}`}>সব পণ্য</button>
                   {categories.map((category) => (
-                    <button key={category.id} type="button" onClick={() => chooseCategory(category.id)} className={`shrink-0 rounded-full px-3.5 py-2 text-[11px] font-semibold ${catId === category.id ? 'bg-[#A9874F] text-white' : 'bg-[#F0F5F1] dark:bg-[#725746] text-[#53675B] dark:text-[#C3D5C9]'}`}>{localizeCategoryName(category.name)}</button>
+                    <button key={category.id} type="button" onClick={() => chooseCategory(category.id)} className={`shrink-0 rounded-lg px-3.5 py-2 min-h-[36px] text-xs font-semibold transition-colors ${catId === category.id ? 'bg-[#2B221D] text-[#FAF8F4]' : 'bg-[#F3EFE8] text-[#4A3F36]'}`}>{localizeCategoryName(category.name)}</button>
                   ))}
                 </div>
 

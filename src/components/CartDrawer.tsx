@@ -151,13 +151,28 @@ export function CartDrawer({
     onClose();
   };
 
+  const profileHydratedRef = useRef(false);
+
   useEffect(() => {
-    if (userProfile) {
-      if (!name && userProfile.name) setName(userProfile.name);
-      if (!phone && userProfile.phone) setPhone(userProfile.phone);
-      if (!address && userProfile.address) setAddress(userProfile.address);
+    if (userProfile && !profileHydratedRef.current) {
+      profileHydratedRef.current = true;
+      if (userProfile.name) setName((prev) => prev || userProfile.name || '');
+      if (userProfile.phone) setPhone((prev) => prev || userProfile.phone || '');
+      if (userProfile.address) setAddress((prev) => prev || userProfile.address || '');
     }
-  }, [userProfile, name, phone, address]);
+    if (!userProfile) {
+      profileHydratedRef.current = false;
+    }
+  }, [userProfile]);
+
+  useEffect(() => {
+    if (!open || pageMode) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') handleClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
 
   const paymentMethods: Array<{ id: 'cod' | 'bkash' | 'nagad'; label: string; number?: string }> = [];
   if (settings.cod_on !== false) paymentMethods.push({ id: 'cod', label: 'ক্যাশ অন ডেলিভারি' });
@@ -870,10 +885,11 @@ export function CartDrawer({
                   <button
                     type="button"
                     onClick={() => setZone('in')}
-                    className={`p-2.5 rounded-xl border text-left ${
+                    aria-pressed={zone === 'in'}
+                    className={`p-2.5 min-h-[44px] rounded-xl border text-left transition-colors ${
                       zone === 'in'
-                        ? 'border-[#725746] bg-[#725746] text-white dark:border-[#C5A46D] dark:bg-[#A9874F]'
-                        : 'border-[#E6DCCB] dark:border-[#725746]'
+                        ? 'border-[#2B221D] bg-[#2B221D] text-[#FAF8F4]'
+                        : 'border-[#E8E0D4] bg-[#FAF8F4] text-[#1F1915]'
                     }`}
                   >
                     <p className="text-xs font-semibold">ঢাকার ভিতরে (৳{settings.del_in})</p>
@@ -882,10 +898,11 @@ export function CartDrawer({
                   <button
                     type="button"
                     onClick={() => setZone('out')}
-                    className={`p-2.5 rounded-xl border text-left ${
+                    aria-pressed={zone === 'out'}
+                    className={`p-2.5 min-h-[44px] rounded-xl border text-left transition-colors ${
                       zone === 'out'
-                        ? 'border-[#725746] bg-[#725746] text-white dark:border-[#C5A46D] dark:bg-[#A9874F]'
-                        : 'border-[#E6DCCB] dark:border-[#725746]'
+                        ? 'border-[#2B221D] bg-[#2B221D] text-[#FAF8F4]'
+                        : 'border-[#E8E0D4] bg-[#FAF8F4] text-[#1F1915]'
                     }`}
                   >
                     <p className="text-xs font-semibold">ঢাকার বাইরে (৳{settings.del_out})</p>
@@ -1029,7 +1046,7 @@ export function CartDrawer({
                   <a
                     href={waCheckoutHref}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                     className="w-full py-2.5 px-4 min-h-[42px] rounded-xl border border-[#A9874F] text-[#A9874F] dark:text-[#C5A46D] dark:border-[#C5A46D] text-xs sm:text-sm font-semibold hover:bg-[#EDF5F0] dark:hover:bg-[#725746] transition-colors flex items-center justify-center gap-2"
                   >
                     <MessageCircle className="w-4 h-4" />

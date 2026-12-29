@@ -1,8 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
-import { FileText, MessageCircle, Mic, Paperclip, RefreshCw, Send, Square, X } from 'lucide-react';
+import { FileText, Mic, Paperclip, RefreshCw, Send, Square, X } from 'lucide-react';
 import type { ChatMessage, StoreSettings, UserProfile } from '../types/store';
 import { createChatAttachmentSignedUrl, editOwnChatMessage, fetchChatMessages, fetchChatPresence, fetchChatReactions, markChatRead, sendChatAttachment, sendChatMessage, setChatPresence, softDeleteOwnChatMessage, toggleChatMessageStar, toggleChatReaction, uploadChatAttachment, fetchStarredChatMessageIds } from '../services/supabase';
 import { formatOrderDate } from '../utils/format';
+
+function getSafeAttachmentUrl(raw?: string): string {
+  if (!raw) return '';
+  try {
+    const parsed = new URL(raw);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? parsed.toString() : '';
+  } catch {
+    return '';
+  }
+}
 
 interface SupportChatDrawerProps {
   open: boolean;
@@ -42,6 +52,8 @@ export function SupportChatDrawer({
   const [uploading, setUploading] = useState(false);
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
   const [editingMessage, setEditingMessage] = useState<ChatMessage | null>(null);
+  const [editDraft, setEditDraft] = useState('');
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [reactions, setReactions] = useState<Array<{ id: string; message_id: string; user_id: string; reaction: string }>>([]);
   const [starredMessageIds, setStarredMessageIds] = useState<string[]>([]);
   const [recording, setRecording] = useState(false);
@@ -105,6 +117,15 @@ export function SupportChatDrawer({
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages.length, open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, onClose]);
 
   if (!open) return null;
 
@@ -232,12 +253,22 @@ export function SupportChatDrawer({
     }
   };
 
-  const handleEditMessage = async (message: ChatMessage) => {
-    if (!userId || !message.id) return;
-    const next = window.prompt('মেসেজ সম্পাদনা করুন', message.text || '');
-    if (next === null || !next.trim()) return;
+  const startEditMessage = (message: ChatMessage) => {
+    if (!message.id) return;
+    setConfirmDeleteId(null);
+    setEditingMessage(message);
+    setEditDraft(message.text || '');
+  };
+
+  const commitEditMessage = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!userId || !editingMessage?.id) return;
+    const next = editDraft.trim();
+    if (!next) return;
     try {
-      await editOwnChatMessage(userId!, message.id, next.trim());
+      await editOwnChatMessage(userId, editingMessage.id, next);
+      setEditingMessage(null);
+      setEditDraft('');
       await loadMessages();
       onNotify('মেসেজ সম্পাদনা হয়েছে', 'success');
     } catch (error) {
@@ -245,11 +276,11 @@ export function SupportChatDrawer({
     }
   };
 
-  const handleDeleteMessage = async (message: ChatMessage) => {
-    if (!userId || !message.id) return;
-    if (!window.confirm('এই মেসেজটি মুছে ফেলবেন?')) return;
+  const confirmDeleteMessage = async (messageId: string) => {
+    if (!userId || !messageId) return;
     try {
-      await softDeleteOwnChatMessage(userId!, message.id);
+      await softDeleteOwnChatMessage(userId, messageId);
+      setConfirmDeleteId(null);
       await loadMessages();
       onNotify('মেসেজ মুছে ফেলা হয়েছে', 'success');
     } catch (error) {
@@ -344,28 +375,57 @@ export function SupportChatDrawer({
             </div>
           ) : (
             messages.map((msg, idx) => {
-              const attachmentUrl = msg.id ? attachmentUrls[msg.id] : undefined;
+              const attachmentUrl = getSafeAttachmentUrl(msg.id ? attachmentUrls[msg.id] : undefined);
               const isMine = msg.sender_id === userId;
+              const isEditing = editingMessage?.id === msg.id && Boolean(msg.id);
+              const isConfirmingDelete = confirmDeleteId === msg.id && Boolean(msg.id);
               return (
                 <div
                   key={msg.id || `${msg.timestamp}-${idx}`}
                   className={`flex flex-col ${isMine ? 'items-end' : 'items-start'}`}
                 >
                   {msg.reply_to_id && (
-                    <div className="max-w-[82%] mb-1 px-3 py-1.5 rounded-lg border-l-2 border-[#A9874F] bg-[#F8F5EF] dark:bg-[#725746] text-[11px] text-[#725746] dark:text-[#D8C6A7]">
+                    <div className="max-w-[82%] mb-1 px-3 py-1.5 rounded-lg border-l-2 border-[#8A6934] bg-[#F3EFE8] text-[11px] text-[#4A3F36]">
                       উত্তর দেওয়া হয়েছে: {messages.find((item) => item.id === msg.reply_to_id)?.text || 'সংযুক্ত মেসেজ'}
                     </div>
                   )}
-                  {msg.attachment_path && !msg.deleted_at ? (
-                    <div className={`max-w-[82%] overflow-hidden rounded-2xl ${isMine ? 'bg-[#725746] dark:bg-[#A9874F]' : 'bg-[#F8F5EF] dark:bg-[#725746] border border-[#E6DCCB] dark:border-[#725746]'}`}>
+                  {isEditing ? (
+                    <form onSubmit={commitEditMessage} className="w-full max-w-[88%] space-y-2 rounded-2xl border border-[#D4C8B8] bg-[#FAF8F4] p-3">
+                      <input
+                        type="text"
+                        value={editDraft}
+                        onChange={(e) => setEditDraft(e.target.value)}
+                        aria-label="মেসেজ সম্পাদনা"
+                        className="w-full rounded-lg border border-[#D4C8B8] bg-white px-3 py-2 text-sm text-[#1F1915]"
+                        autoFocus
+                      />
+                      <div className="flex items-center justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => { setEditingMessage(null); setEditDraft(''); }}
+                          className="px-3 py-1.5 rounded-lg border border-[#D4C8B8] text-xs font-medium text-[#4A3F36]"
+                        >
+                          বাতিল
+                        </button>
+                        <button
+                          type="submit"
+                          disabled={!editDraft.trim()}
+                          className="px-3 py-1.5 rounded-lg bg-[#2B221D] text-[#FAF8F4] text-xs font-semibold disabled:opacity-50"
+                        >
+                          সংরক্ষণ
+                        </button>
+                      </div>
+                    </form>
+                  ) : msg.attachment_path && !msg.deleted_at ? (
+                    <div className={`max-w-[82%] overflow-hidden rounded-2xl ${isMine ? 'bg-[#2B221D]' : 'bg-[#F3EFE8] border border-[#E8E0D4]'}`}>
                       {msg.message_type === 'image' && attachmentUrl ? (
-                        <a href={attachmentUrl} target="_blank" rel="noreferrer"><img src={attachmentUrl} alt={msg.attachment_name || 'চ্যাট ছবি'} className="max-h-64 max-w-full object-contain" loading="lazy" /></a>
+                        <a href={attachmentUrl} target="_blank" rel="noopener noreferrer"><img src={attachmentUrl} alt={msg.attachment_name || 'চ্যাট ছবি'} referrerPolicy="no-referrer" className="max-h-64 max-w-full object-contain" loading="lazy" /></a>
                       ) : msg.message_type === 'video' && attachmentUrl ? (
                         <video src={attachmentUrl} controls playsInline preload="metadata" className="max-h-64 max-w-full" />
                       ) : msg.message_type === 'audio' || msg.message_type === 'voice' ? (
                         attachmentUrl ? (
                           <div className="min-w-[250px] max-w-[min(82vw,320px)] px-3 py-2.5">
-                            <div className="mb-1.5 flex items-center gap-2 text-xs text-white/90">
+                            <div className={`mb-1.5 flex items-center gap-2 text-xs ${isMine ? 'text-white/90' : 'text-[#4A3F36]'}`}>
                               <Mic className="h-3.5 w-3.5 shrink-0" />
                               <span>{msg.message_type === 'voice' ? 'ভয়েস মেসেজ' : 'অডিও'}</span>
                             </div>
@@ -378,33 +438,47 @@ export function SupportChatDrawer({
                               onError={() => onNotify('অডিওটি এই ব্রাউজারে চালানো যাচ্ছে না। ফাইলটি আবার পাঠিয়ে দেখুন।', 'error')}
                             />
                           </div>
-                        ) : <span className="block px-4 py-3 text-sm">অডিও লোড হচ্ছে…</span>
-                      ) : (
-                        <a href={attachmentUrl || '#'} target="_blank" rel="noreferrer" className="flex items-center gap-2 px-4 py-3 text-sm">
+                        ) : <span className={`block px-4 py-3 text-sm ${isMine ? 'text-white/90' : 'text-[#4A3F36]'}`}>অডিও লোড হচ্ছে…</span>
+                      ) : attachmentUrl ? (
+                        <a href={attachmentUrl} target="_blank" rel="noopener noreferrer" className={`flex items-center gap-2 px-4 py-3 text-sm ${isMine ? 'text-white' : 'text-[#1F1915]'}`}>
                           <FileText className="w-5 h-5 shrink-0" />
                           <span>{msg.attachment_name || 'ফাইল'} <span className="block text-[10px] opacity-70">খুলতে ট্যাপ করুন</span></span>
                         </a>
+                      ) : (
+                        <span className={`flex items-center gap-2 px-4 py-3 text-sm ${isMine ? 'text-white/90' : 'text-[#4A3F36]'}`}>
+                          <FileText className="w-5 h-5 shrink-0" />
+                          <span>{msg.attachment_name || 'ফাইল লোড হচ্ছে…'}</span>
+                        </span>
                       )}
                     </div>
                   ) : (
                     <div
                       className={`max-w-[82%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
                         isMine
-                          ? 'bg-[#725746] dark:bg-[#A9874F] text-white'
-                          : 'bg-[#F8F5EF] dark:bg-[#725746] text-[#44372F] dark:text-[#F8F5EF] border border-[#E6DCCB] dark:border-[#725746]'
+                          ? 'bg-[#2B221D] text-[#FAF8F4]'
+                          : 'bg-[#F3EFE8] text-[#1F1915] border border-[#E8E0D4]'
                       }`}
                     >
                       <p>{msg.deleted_at ? 'এই মেসেজটি মুছে ফেলা হয়েছে' : msg.text}</p>
                     </div>
                   )}
-                  <div className="max-w-[82%] flex items-center gap-2 mt-1 px-1">
-                    {msg.timestamp && <span className="text-[10px] text-[#7B8E84] tabular-nums">{formatOrderDate(msg.timestamp)}{isMine && (msg.read_at ? '  ✓✓' : '  ✓')}</span>}
-                    {msg.id && <button type="button" onClick={() => setReplyTo(msg)} className="text-[10px] text-[#A9874F] hover:underline">উত্তর</button>}
-                    {msg.id && <button type="button" onClick={async () => { try { const starred = await toggleChatMessageStar({ chatId: userId || '', userId: userId || '', messageId: msg.id! }); setStarredMessageIds((current) => starred ? [...current, msg.id!] : current.filter((id) => id !== msg.id)); onNotify(starred ? 'মেসেজটি Starred-এ রাখা হয়েছে' : 'Starred থেকে সরানো হয়েছে', 'success'); } catch { onNotify('মেসেজ Starred করা যায়নি', 'error'); } }} className={`text-[10px] hover:underline ${starredMessageIds.includes(msg.id) ? 'text-amber-600' : 'text-[#A9874F]'}`}>{starredMessageIds.includes(msg.id) ? '★ Starred' : '☆ Star'}</button>}
-                    {msg.id && <button type="button" onClick={() => { setText((current) => current ? current + '\n↪ ' + (msg.text || msg.attachment_name || 'সংযুক্ত মেসেজ') : '↪ ' + (msg.text || msg.attachment_name || 'সংযুক্ত মেসেজ')); }} className="text-[10px] text-[#A9874F] hover:underline">ফরওয়ার্ড</button>}
-                    {isMine && msg.id && !msg.deleted_at && <button type="button" onClick={() => handleEditMessage(msg)} className="text-[10px] text-[#A9874F] hover:underline">সম্পাদনা</button>}
-                    {isMine && msg.id && !msg.deleted_at && <button type="button" onClick={() => handleDeleteMessage(msg)} className="text-[10px] text-[#927342] hover:underline">মুছুন</button>}
-                    {msg.id && <button type="button" onClick={async () => { try { await toggleChatReaction({ userId: userId || '', messageId: msg.id!, reaction: '❤️' }); await loadMessages(); } catch { onNotify('রিঅ্যাকশন দেওয়া যায়নি', 'error'); } }} className="text-[10px] text-[#A9874F] hover:underline">❤️ {reactions.filter((r) => r.message_id === msg.id && r.reaction === '❤️').length || ''}</button>}
+                  <div className="max-w-[82%] flex flex-wrap items-center gap-2 mt-1 px-1">
+                    {msg.timestamp && <span className="text-[10px] text-[#6F6358] tabular-nums">{formatOrderDate(msg.timestamp)}{isMine && (msg.read_at ? '  ✓✓' : '  ✓')}</span>}
+                    {msg.id && <button type="button" onClick={() => setReplyTo(msg)} className="text-[10px] text-[#8A6934] hover:underline">উত্তর</button>}
+                    {msg.id && <button type="button" onClick={async () => { try { const starred = await toggleChatMessageStar({ chatId: userId || '', userId: userId || '', messageId: msg.id! }); setStarredMessageIds((current) => starred ? [...current, msg.id!] : current.filter((id) => id !== msg.id)); onNotify(starred ? 'মেসেজটি Starred-এ রাখা হয়েছে' : 'Starred থেকে সরানো হয়েছে', 'success'); } catch { onNotify('মেসেজ Starred করা যায়নি', 'error'); } }} className={`text-[10px] hover:underline ${starredMessageIds.includes(msg.id) ? 'text-amber-700' : 'text-[#8A6934]'}`}>{starredMessageIds.includes(msg.id) ? '★ Starred' : '☆ Star'}</button>}
+                    {msg.id && <button type="button" onClick={() => { setText((current) => current ? current + '\n↪ ' + (msg.text || msg.attachment_name || 'সংযুক্ত মেসেজ') : '↪ ' + (msg.text || msg.attachment_name || 'সংযুক্ত মেসেজ')); }} className="text-[10px] text-[#8A6934] hover:underline">ফরওয়ার্ড</button>}
+                    {isMine && msg.id && !msg.deleted_at && !isEditing && <button type="button" onClick={() => startEditMessage(msg)} className="text-[10px] text-[#8A6934] hover:underline">সম্পাদনা</button>}
+                    {isMine && msg.id && !msg.deleted_at && !isConfirmingDelete && (
+                      <button type="button" onClick={() => setConfirmDeleteId(msg.id!)} className="text-[10px] text-[#9B2C2C] hover:underline">মুছুন</button>
+                    )}
+                    {isConfirmingDelete && msg.id && (
+                      <span className="inline-flex items-center gap-1.5 text-[10px]">
+                        <span className="text-[#9B2C2C]">মুছবেন?</span>
+                        <button type="button" onClick={() => confirmDeleteMessage(msg.id!)} className="font-bold text-[#9B2C2C] underline">হ্যাঁ</button>
+                        <button type="button" onClick={() => setConfirmDeleteId(null)} className="text-[#6F6358] underline">না</button>
+                      </span>
+                    )}
+                    {msg.id && <button type="button" onClick={async () => { try { await toggleChatReaction({ userId: userId || '', messageId: msg.id!, reaction: '❤️' }); await loadMessages(); } catch { onNotify('রিঅ্যাকশন দেওয়া যায়নি', 'error'); } }} className="text-[10px] text-[#8A6934] hover:underline">❤️ {reactions.filter((r) => r.message_id === msg.id && r.reaction === '❤️').length || ''}</button>}
                   </div>
                 </div>
               );

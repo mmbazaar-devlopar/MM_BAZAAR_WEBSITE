@@ -13,12 +13,10 @@ import {
   MapPin,
   MessageCircle,
   MessageSquare,
-  Moon,
   Package,
   Phone,
   Save,
   Shield,
-  Sun,
   Truck,
   User,
   UserCheck,
@@ -33,7 +31,6 @@ import {
   signUpWithEmail,
   updateUserProfile,
 } from '../services/supabase';
-import { formatMoney } from '../utils/format';
 import { PWAInstallButton } from './PWAInstallButton';
 
 interface AccountModalProps {
@@ -67,8 +64,6 @@ export function AccountModal({
   hasUnreadChat,
   wishlistCount,
   showWishlist,
-  darkMode,
-  onToggleDarkMode,
   onClose,
   onAuthChanged,
   onOpenOrders,
@@ -151,6 +146,15 @@ export function AccountModal({
       setShowPassword(false);
     }
   }, [open]);
+
+  useEffect(() => {
+    if (!open || pageMode) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') handleAccountClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
 
   if (!open) return null;
 
@@ -250,10 +254,15 @@ export function AccountModal({
     <div className={`mmb-account-page ${pageMode ? "mmb-account-page--full " : ""}${pageMode ? "w-full flex-1 flex justify-center pb-20" : "fixed inset-0 z-50 flex items-center justify-center p-0 sm:p-4"}`}>
       {!pageMode && <div className="fixed inset-0 bg-black/55 backdrop-blur-xs" onClick={onClose} />}
 
-      <div className={pageMode ? "relative w-full max-w-5xl min-h-[calc(100dvh-8rem)] bg-[#F8F5EF]  border-x border-[#E6DCCB]  flex flex-col" : "relative w-full max-w-lg h-[100dvh] sm:h-auto sm:max-h-[90vh] bg-[#F8F5EF]  sm:rounded-2xl border border-[#E6DCCB]  shadow-2xl overflow-y-auto flex flex-col"}>
+      <div
+        role={pageMode ? undefined : 'dialog'}
+        aria-modal={pageMode ? undefined : true}
+        aria-labelledby="mm-account-modal-title"
+        className={pageMode ? "relative w-full max-w-5xl min-h-[calc(100dvh-8rem)] bg-[#FAF8F4] border-x border-[#E8E0D4] flex flex-col" : "relative w-full max-w-lg h-[100dvh] sm:h-auto sm:max-h-[90vh] bg-[#FAF8F4] sm:rounded-2xl border border-[#E8E0D4] shadow-2xl overflow-y-auto flex flex-col"}
+      >
         {/* Sticky Top Header */}
-        <div className="sticky top-0 z-10 flex items-center justify-between px-5 py-3.5 border-b border-[#E6DCCB]  bg-white/95  backdrop-blur-md">
-          <h2 className="font-display text-lg font-semibold text-[#725746] ">
+        <div className="sticky top-0 z-10 flex items-center justify-between px-5 py-3.5 border-b border-[#E8E0D4] bg-white/95 backdrop-blur-md">
+          <h2 id="mm-account-modal-title" className="text-lg font-bold text-[#1F1915]">
             {activePolicy ? activePolicy.title : userId ? 'আমার প্রোফাইল' : 'অ্যাকাউন্ট ও সেবা'}
           </h2>
           <div className="flex items-center gap-2">
@@ -278,7 +287,7 @@ export function AccountModal({
               <button
                 type="button"
                 onClick={closeAccountPolicy}
-                className="px-4 py-2 rounded-xl bg-[#725746]  text-[#44372F] text-xs font-semibold"
+                className="px-4 py-2.5 min-h-[40px] rounded-xl bg-[#2B221D] text-[#FAF8F4] text-xs font-semibold hover:bg-[#3D3129] transition-colors"
               >
                 ফিরে যান
               </button>
@@ -288,20 +297,20 @@ export function AccountModal({
               {userId ? (
                 <div className="space-y-4">
                   {/* Premium Member Identity Card */}
-                  <div className="mmb-account-member-card rounded-2xl text-[#44372F] p-5 shadow-lg space-y-4">
+                  <div className="mmb-account-member-card rounded-2xl text-[#FAF8F4] p-5 shadow-lg space-y-4">
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex items-center gap-3.5 min-w-0">
-                        <div className="w-14 h-14 rounded-2xl bg-[#F3EBDD] border border-[#E6DCCB] flex items-center justify-center text-xl font-display font-bold shrink-0">
+                        <div className="w-14 h-14 rounded-2xl bg-white/15 border border-white/25 text-[#FAF8F4] flex items-center justify-center text-xl font-bold shrink-0">
                           {avatarInitial}
                         </div>
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5">
-                            <p className="font-display text-lg font-semibold truncate">{displayName}</p>
-                            <UserCheck className="w-4 h-4 text-[#85866A] shrink-0" />
+                            <p className="text-lg font-semibold truncate text-[#FAF8F4]">{displayName}</p>
+                            <UserCheck className="w-4 h-4 text-[#C5A46D] shrink-0" />
                           </div>
-                          <p className="text-xs text-[#817970] truncate">{email}</p>
+                          <p className="text-xs text-[#E8E0D4] truncate">{email}</p>
                           {profile?.phone && (
-                            <p className="text-[11px] text-[#927342] tabular-nums mt-0.5">
+                            <p className="text-[11px] text-[#C5A46D] tabular-nums mt-0.5">
                               {profile.phone}
                             </p>
                           )}
@@ -310,7 +319,7 @@ export function AccountModal({
                       <button
                         type="button"
                         onClick={toggleProfileEdit}
-                        className="px-3 py-1.5 rounded-lg bg-[#F3EBDD] hover:bg-[#E6DCCB] text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
+                        className="px-3.5 py-2 min-h-[40px] rounded-lg bg-white/15 hover:bg-white/25 border border-white/25 text-[#FAF8F4] text-xs font-semibold whitespace-nowrap shrink-0 transition-colors"
                       >
                         {profileTab === 'edit' ? 'ড্যাশবোর্ড' : 'তথ্য এডিট'}
                       </button>
@@ -380,7 +389,7 @@ export function AccountModal({
                       <button
                         type="submit"
                         disabled={savingProfile}
-                        className="w-full py-3 px-4 min-h-[44px] rounded-xl bg-[#725746]  text-[#44372F] text-sm font-semibold hover:bg-[#725746] transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
+                        className="w-full py-3 px-4 min-h-[44px] rounded-xl bg-[#2B221D] text-[#FAF8F4] text-sm font-semibold hover:bg-[#3D3129] transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
                       >
                         <Save className="w-4 h-4" />
                         <span>{savingProfile ? 'সংরক্ষণ হচ্ছে...' : 'প্রোফাইল সংরক্ষণ করুন'}</span>
@@ -520,7 +529,7 @@ export function AccountModal({
                     <button
                       type="submit"
                       disabled={submitting}
-                      className="w-full py-3 px-4 min-h-[44px] rounded-xl bg-[#725746]  text-[#44372F] text-sm font-semibold hover:bg-[#725746] transition-colors disabled:opacity-50"
+                      className="w-full py-3 px-4 min-h-[44px] rounded-xl bg-[#2B221D] text-[#FAF8F4] text-sm font-semibold hover:bg-[#3D3129] transition-colors disabled:opacity-50"
                     >
                       {submitting
                         ? 'অপেক্ষা করুন...'
@@ -633,7 +642,7 @@ export function AccountModal({
                 <a
                   href={waUrl}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="mmb-account-whatsapp-link flex items-center justify-between px-4 py-3 text-xs sm:text-sm font-medium hover:bg-[#F8F5EF] "
                 >
                   <span className="inline-flex items-center gap-2.5">
@@ -700,8 +709,8 @@ export function AccountModal({
                 <a
                   href="https://www.facebook.com/profile.php?id=61596001466743"
                   target="_blank"
-                  rel="noreferrer"
-                  className="flex items-center justify-between gap-2 px-3.5 py-3 min-h-[48px] rounded-xl border border-[#E6DCCB]  bg-white  text-[#44372F]  text-xs font-semibold hover:bg-[#F8FAFC]  transition-colors"
+                  rel="noopener noreferrer"
+                  className="flex items-center justify-between gap-2 px-3.5 py-3 min-h-[48px] rounded-xl border border-[#E8E0D4] bg-white text-[#1F1915] text-xs font-semibold hover:bg-[#F3EFE8] transition-colors"
                 >
                   <span>ফেসবুক পেজ</span>
                   <ExternalLink className="w-3.5 h-3.5 opacity-60" />
@@ -710,8 +719,8 @@ export function AccountModal({
                 <a
                   href="https://www.youtube.com/@mm-bazaar"
                   target="_blank"
-                  rel="noreferrer"
-                  className="mmb-account-youtube-link flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-[#E6DCCB]  bg-white  text-xs font-medium hover:bg-[#F8F5EF] "
+                  rel="noopener noreferrer"
+                  className="mmb-account-youtube-link flex items-center justify-between px-3.5 py-2.5 min-h-[48px] rounded-xl border border-[#E8E0D4] bg-white text-[#1F1915] text-xs font-semibold hover:bg-[#F3EFE8] transition-colors"
                 >
                   <span>ইউটিউব চ্যানেল</span>
                   <ExternalLink className="w-3.5 h-3.5 opacity-60" />

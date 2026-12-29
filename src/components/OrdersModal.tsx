@@ -146,7 +146,17 @@ export function OrdersModal({
     if (open && tab === 'orders') {
       loadMyOrders();
     }
-  }, [open, tab, userId]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, tab, userId, guestOrderIds.join(','), Object.keys(guestOrderTokens).length]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') handleOrdersClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
 
   if (!open) return null;
 
@@ -373,9 +383,9 @@ export function OrdersModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-0 sm:p-4">
       <div className="fixed inset-0 bg-[#5D6A5F]/35 backdrop-blur-xs" onClick={handleOrdersClose} />
 
-      <div role="dialog" aria-modal="true" aria-labelledby="mm-orders-modal-title" className="mmb-orders-light relative w-full max-w-2xl h-[100dvh] sm:h-auto sm:max-h-[88vh] bg-[#FFFEFC]  sm:rounded-2xl border border-[#E6DCCB]  shadow-2xl flex flex-col overflow-hidden">
-        <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-[#E6DCCB] ">
-          <h2 className="font-display text-lg font-semibold text-[#44372F] ">
+      <div role="dialog" aria-modal="true" aria-labelledby="mm-orders-modal-title" className="mmb-orders-light relative w-full max-w-2xl h-[100dvh] sm:h-auto sm:max-h-[88vh] bg-[#FAF8F4] sm:rounded-2xl border border-[#E8E0D4] shadow-2xl flex flex-col overflow-hidden">
+        <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-[#E8E0D4] bg-white">
+          <h2 id="mm-orders-modal-title" className="text-lg font-bold text-[#1F1915]">
             অর্ডার ও লাইভ ট্র্যাকিং
           </h2>
           <div className="flex items-center gap-2">
@@ -484,7 +494,7 @@ export function OrdersModal({
                 <button
                   type="submit"
                   disabled={trackingLoading}
-                  className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[42px] rounded-xl bg-[#789B7C]  text-white text-xs sm:text-sm font-semibold whitespace-nowrap disabled:opacity-50"
+                  className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-3 min-h-[44px] rounded-xl bg-[#2B221D] hover:bg-[#3D3129] text-[#FAF8F4] text-xs sm:text-sm font-semibold whitespace-nowrap disabled:opacity-50 transition-colors"
                 >
                   <Search className="w-4 h-4" />
                   <span>{trackingLoading ? 'যাচাই ও খোঁজা হচ্ছে...' : 'অর্ডার ট্র্যাক করুন'}</span>

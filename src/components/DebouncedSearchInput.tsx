@@ -5,6 +5,7 @@ interface DebouncedSearchInputProps {
   onChange: (value: string) => void;
   placeholder: string;
   className: string;
+  ariaLabel?: string;
   onFocus?: () => void;
   onBlur?: () => void;
 }
@@ -14,6 +15,7 @@ export const DebouncedSearchInput = memo(function DebouncedSearchInput({
   onChange,
   placeholder,
   className,
+  ariaLabel,
   onFocus,
   onBlur,
 }: DebouncedSearchInputProps) {
@@ -26,6 +28,7 @@ export const DebouncedSearchInput = memo(function DebouncedSearchInput({
       onFocus={onFocus}
       onBlur={onBlur}
       placeholder={placeholder}
+      aria-label={ariaLabel}
       className={className}
       autoComplete="off"
       autoCapitalize="off"

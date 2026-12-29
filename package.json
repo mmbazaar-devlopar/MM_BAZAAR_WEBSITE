@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite --port=3000 --host=0.0.0.0",
-    "build": "vite build && node scripts/prerender-seo.mjs && node scripts/verify-seo-output.mjs",
+    "build": "vite build",
+    "build:seo": "vite build && node scripts/prerender-seo.mjs && node scripts/verify-seo-output.mjs",
     "preview": "vite preview --host=0.0.0.0",
     "clean": "rm -rf dist",
     "lint": "tsc --noEmit"
