@@ -208,15 +208,8 @@ export function CartDrawer({
       : isFreeDelivery
         ? 0
         : Number(zone === 'in' ? settings.del_in ?? 60 : settings.del_out ?? 120);
-  // Supplier delivery is a separate per-product charge and is never waived by
-  // the store-wide free-delivery threshold. The trusted checkout RPC snapshots
-  // and recalculates it from the product rows; this value is for the quote UI.
-  const supplierDeliveryCharge = lines.reduce(
-    (sum, line) => sum + Math.max(0, Number(line.product.supplier_delivery_charge ?? 0)) * line.qty,
-    0
-  );
   const tax = Math.round((afterDiscount * Number(settings.tax ?? 0)) / 100);
-  const total = afterDiscount + deliveryCharge + supplierDeliveryCharge + tax;
+  const total = afterDiscount + deliveryCharge + tax;
 
   const lineKey = (l: CartLine) => `${l.product.id}|${l.size}|${l.color}`;
 
@@ -1002,15 +995,9 @@ export function CartDrawer({
                 </div>
               )}
               <div className="flex justify-between text-[#725746] dark:text-[#A99B88]">
-                <span>সাধারণ ডেলিভারি চার্জ</span>
+                <span>ডেলিভারি চার্জ</span>
                 <span>{isFreeDelivery ? 'ফ্রি' : `৳ ${formatMoney(deliveryCharge)}`}</span>
               </div>
-              {supplierDeliveryCharge > 0 && (
-                <div className="flex justify-between text-[#725746] dark:text-[#A99B88]">
-                  <span>সাপ্লায়ার পণ্য ডেলিভারি চার্জ</span>
-                  <span>৳ {formatMoney(supplierDeliveryCharge)}</span>
-                </div>
-              )}
               {tax > 0 && (
                 <div className="flex justify-between text-[#725746] dark:text-[#A99B88]">
                   <span>ভ্যাট / ট্যাক্স</span>
