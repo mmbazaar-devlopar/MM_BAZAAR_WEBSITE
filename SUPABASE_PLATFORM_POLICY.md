@@ -75,3 +75,16 @@ Production schema, RLS, access, data deletion or other destructive changes requi
 ## 6. Scope of this policy update
 
 This document establishes the shared target project and engineering rules. It does **not** itself change application source code, environment variables, deployment secrets, Supabase integrations, database schema or live traffic routing. Those must be inspected and migrated/verified separately. Never claim all three applications are already connected solely because this policy is committed.
+
+
+## Shared-backend client cutover checkpoint — 2026-12-29
+
+The Admin App, User App and Website source configurations now target the owner-approved shared project `bxffcrmelmrtircrmipp`:
+
+- Admin App: `app/build.gradle.kts` already injects the approved project URL and publishable key through Gradle properties/environment variables with target-project defaults.
+- User App: `core/core-network/src/main/java/com/mmbazaar/user/core/network/Supabase.kt` now uses the approved project URL and client-safe publishable key.
+- Website: `src/services/supabase.ts` now defaults to the approved project and accepts `VITE_SUPABASE_URL` / `VITE_SUPABASE_PUBLISHABLE_KEY` deployment overrides.
+
+This is a source-configuration cutover, not proof of a complete working store integration. The current target backend has zero rows in `public.products`, `public.categories`, `public.banners`, `public.settings`, `public.coupons` and `public.orders`. The User App and Website still call legacy customer-order RPCs (`place_order_with_guest_token`, `get_my_orders_safe`, `get_guest_orders_with_token`, `cancel_guest_order_with_token` and `track_order_by_phone_and_code`) that are not present in the target project. Do not claim checkout, order tracking or end-to-end synchronization works until the new secure contracts and data are implemented and verified.
+
+No database schema, RLS, production data, deployment secrets or live hosting settings were changed in this cutover. Builds and tests remain paused by owner instruction; both source changes are therefore not build-verified.
