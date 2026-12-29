@@ -1002,9 +1002,15 @@ export function CartDrawer({
                 </div>
               )}
               <div className="flex justify-between text-[#725746] dark:text-[#A99B88]">
-                <span>ডেলিভারি চার্জ</span>
+                <span>সাধারণ ডেলিভারি চার্জ</span>
                 <span>{isFreeDelivery ? 'ফ্রি' : `৳ ${formatMoney(deliveryCharge)}`}</span>
               </div>
+              {supplierDeliveryCharge > 0 && (
+                <div className="flex justify-between text-[#725746] dark:text-[#A99B88]">
+                  <span>সাপ্লায়ার পণ্য ডেলিভারি চার্জ</span>
+                  <span>৳ {formatMoney(supplierDeliveryCharge)}</span>
+                </div>
+              )}
               {tax > 0 && (
                 <div className="flex justify-between text-[#725746] dark:text-[#A99B88]">
                   <span>ভ্যাট / ট্যাক্স</span>
