@@ -216,7 +216,7 @@ async function fetchAllRows<T>(path: string): Promise<T[]> {
 }
 
 const PRODUCT_SELECT = 'id,title,price,old_price,brand,description,category_id,category_review_status,stock,image_url,sizes,colors,variant_stock,is_flash_sale,flash_ends_at,avg_rating,review_count,is_active,created_at';
-const PRODUCT_LIST_SELECT = 'id,title,price,supplier_delivery_charge,old_price,brand,description,category_id,stock,image_url,sizes,colors,variant_stock,is_flash_sale,flash_ends_at,avg_rating,review_count';
+const PRODUCT_LIST_SELECT = 'id,title,price,old_price,brand,description,category_id,stock,image_url,sizes,colors,variant_stock,is_flash_sale,flash_ends_at,avg_rating,review_count';
 // Keep the first paint small; fetch later catalogue pages only as needed.
 export const INITIAL_PRODUCT_PAGE_SIZE = 12;
 export const CATALOG_PAGE_SIZE = 60;
