@@ -12,7 +12,7 @@ import type {
 } from '../types/store';
 
 const supabaseEnvironment = import.meta.env;
-export const SUPABASE_URL = (supabaseEnvironment.VITE_SUPABASE_URL || 'https://bxffcrmelmrtircrmipp.supabase.co').replace(/\\/+$/, '');
+export const SUPABASE_URL = (supabaseEnvironment.VITE_SUPABASE_URL || 'https://bxffcrmelmrtircrmipp.supabase.co').replace(/\/+$/, '');
 export const SUPABASE_KEY = supabaseEnvironment.VITE_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_E6FplUTsFTU367R1LfTVuw_ntugc_yu';
 
 const SESSION_KEY = 'mmb_web_session_v1';
