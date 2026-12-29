@@ -208,8 +208,15 @@ export function CartDrawer({
       : isFreeDelivery
         ? 0
         : Number(zone === 'in' ? settings.del_in ?? 60 : settings.del_out ?? 120);
+  // Supplier delivery is a separate per-product charge and is never waived by
+  // the store-wide free-delivery threshold. The trusted checkout RPC snapshots
+  // and recalculates it from the product rows; this value is for the quote UI.
+  const supplierDeliveryCharge = lines.reduce(
+    (sum, line) => sum + Math.max(0, Number(line.product.supplier_delivery_charge ?? 0)) * line.qty,
+    0
+  );
   const tax = Math.round((afterDiscount * Number(settings.tax ?? 0)) / 100);
-  const total = afterDiscount + deliveryCharge + tax;
+  const total = afterDiscount + deliveryCharge + supplierDeliveryCharge + tax;
 
   const lineKey = (l: CartLine) => `${l.product.id}|${l.size}|${l.color}`;
 
