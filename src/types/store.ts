@@ -2,6 +2,7 @@ export interface Product {
   id: string;
   title: string;
   price: number;
+  supplier_delivery_charge?: number | null;
   old_price?: number | null;
   oldPrice?: number | null;
   brand?: string | null;
